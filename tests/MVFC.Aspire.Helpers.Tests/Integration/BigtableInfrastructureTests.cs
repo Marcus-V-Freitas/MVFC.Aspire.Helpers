@@ -6,8 +6,9 @@ public sealed class BigtableInfrastructureTests
     public async Task Initialization_ShouldProvisionIndependentEmulatorsAndReplayOneCellVersion()
     {
         // Arrange
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        deadline.CancelAfter(TimeSpan.FromMinutes(2));
+        using var startup = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        startup.CancelAfter(TimeSpan.FromMinutes(5));
         var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions
         {
             AssemblyName = "MVFC.Aspire.Helpers.Playground.AppHost",
@@ -23,9 +24,12 @@ public sealed class BigtableInfrastructureTests
         await using var app = builder.Build();
 
         // Act
-        await app.StartAsync(deadline.Token);
-        await Task.WhenAll(app.ResourceNotifications.WaitForResourceHealthyAsync(first.Resource.Name, deadline.Token),
-            app.ResourceNotifications.WaitForResourceHealthyAsync(second.Resource.Name, deadline.Token));
+        await app.StartAsync(startup.Token);
+        await Task.WhenAll(app.ResourceNotifications.WaitForResourceHealthyAsync(first.Resource.Name, startup.Token),
+            app.ResourceNotifications.WaitForResourceHealthyAsync(second.Resource.Name, startup.Token));
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        deadline.CancelAfter(TimeSpan.FromMinutes(1));
         await Task.WhenAll(first.Resource.Annotations.OfType<BigtableInitializationAnnotation>().Single().ExecuteAsync(first.Resource, deadline.Token),
             second.Resource.Annotations.OfType<BigtableInitializationAnnotation>().Single().ExecuteAsync(second.Resource, deadline.Token));
         await BigtableEmulatorInitializer.InitializeAsync(first.Resource, deadline.Token);
