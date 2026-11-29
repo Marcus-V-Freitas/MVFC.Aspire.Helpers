@@ -1,5 +1,8 @@
-var builder = WebApplication.CreateBuilder(args);
+﻿var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddHealthChecks();
+builder.Services.AddSingleton(_ => new BigtableClientBuilder { EmulatorDetection = EmulatorDetection.EmulatorOnly }.Build());
+builder.Services.Configure<BigtableOptions>(builder.Configuration.GetSection("Bigtable"));
+builder.Services.AddSingleton<BigtableService>();
 
 var firestoreDbs = await builder.CreateFirestoreDbsAsync().ConfigureAwait(false);
 var storageClient = await InstanceHelpers.CreateStorageClientAsync().ConfigureAwait(false);

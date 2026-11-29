@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\MVFC.Aspire.Helpers.GcpBigtable\MVFC.Aspire.Helpers.GcpBigtable.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="..\..\src\MVFC.Aspire.Helpers.ApigeeEmulator\MVFC.Aspire.Helpers.ApigeeEmulator.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="..\..\src\MVFC.Aspire.Helpers.GcpPubSub\MVFC.Aspire.Helpers.GcpPubSub.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="..\..\src\MVFC.Aspire.Helpers.GcpSpanner\MVFC.Aspire.Helpers.GcpSpanner.csproj" IsAspireProjectResource="false" />

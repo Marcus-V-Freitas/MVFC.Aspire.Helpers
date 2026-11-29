@@ -4,6 +4,35 @@ public sealed class AppHostTests(AppHostFixture fixture) : IClassFixture<AppHost
 {
     private readonly AppHostFixture _fixture = fixture;
 
+    [Fact]
+    public async Task Bigtable_ShouldReadSeedsAndCompleteRowLifecycle()
+    {
+        // Arrange
+        var key = $"integration-{Guid.NewGuid():N}";
+        using var status = await _fixture.PlaygroundApi.GetBigtableStatusAsync();
+        using var seed = await _fixture.PlaygroundApi.GetBigtableRowAsync("seed-alice");
+
+        // Act
+        using var write = await _fixture.PlaygroundApi.PutBigtableRowAsync(key, new JsonObject { ["value"] = "before" });
+        using var update = await _fixture.PlaygroundApi.PutBigtableRowAsync(key, new JsonObject { ["value"] = "after" });
+        using var read = await _fixture.PlaygroundApi.GetBigtableRowAsync(key);
+        using var listing = await _fixture.PlaygroundApi.GetBigtableRowsAsync(key, 1);
+        using var invalid = await _fixture.PlaygroundApi.GetBigtableRowsAsync(limit: 101);
+        using var delete = await _fixture.PlaygroundApi.DeleteBigtableRowAsync(key);
+        using var missing = await _fixture.PlaygroundApi.GetBigtableRowAsync(key);
+
+        // Assert
+        status.StatusCode.Should().Be(HttpStatusCode.OK);
+        JsonNode.Parse(seed.Content!)!["value"]!.GetValue<string>().Should().Be("Alice");
+        write.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        update.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        JsonNode.Parse(read.Content!)!["value"]!.GetValue<string>().Should().Be("after");
+        JsonNode.Parse(listing.Content!)!.AsArray().Should().ContainSingle();
+        invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        delete.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        missing.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     #region Firestore
 
     [Fact]

@@ -1,4 +1,4 @@
-namespace MVFC.Aspire.Helpers.Playground.Api.Endpoints;
+﻿namespace MVFC.Aspire.Helpers.Playground.Api.Endpoints;
 
 public static class DefaultEndpoints
 {
@@ -20,5 +20,6 @@ public static class DefaultEndpoints
         apiGroup.MapKeycloakEndpoints();
         apiGroup.MapSpannerEndpoints();
         apiGroup.MapBigQueryEndpoints();
+        apiGroup.MapBigtableEndpoints();
     }
 }

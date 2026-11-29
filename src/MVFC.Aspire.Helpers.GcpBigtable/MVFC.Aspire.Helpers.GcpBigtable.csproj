@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net9.0;net10.0;net11.0</TargetFrameworks>
+    <IsAspireSharedProject>true</IsAspireSharedProject>
+    <Authors>Marcus Vinicius de Freitas Costa</Authors>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://www.nuget.org/packages/MVFC.Aspire.Helpers.GcpBigtable</PackageProjectUrl>
+    <PackageTags>aspire;dotnet;helpers;bigtable;google;gcp;csharp;net;microservicos</PackageTags>
+    <RepositoryUrl>https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/tree/master/src/MVFC.Aspire.Helpers.GcpBigtable</RepositoryUrl>
+    <Description>Helpers para integração com o emulador do Google Cloud Bigtable em projetos .NET Aspire, com provisionamento de tabelas, famílias de colunas e seed repetível.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="icon.png" Pack="true" PackagePath="" />
+    <None Include="README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting" />
+    <PackageReference Include="Google.Cloud.Bigtable.Admin.V2" />
+    <PackageReference Include="Google.Cloud.Bigtable.V2" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+  </ItemGroup>
+
+</Project>

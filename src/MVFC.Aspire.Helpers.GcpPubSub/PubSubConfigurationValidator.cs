@@ -35,7 +35,7 @@ internal static class PubSubConfigurationValidator
             }
         }
 
-        return subscriptions.Select(pair => (pair.Key.ProjectId, pair.Value)).ToList();
+        return [.. subscriptions.Select(pair => (pair.Key.ProjectId, pair.Value))];
     }
 
     /// <summary>
@@ -87,12 +87,16 @@ internal static class PubSubConfigurationValidator
 
         if (message.AckDeadlineSeconds is { } deadline && deadline != 0 &&
             (deadline < PubSubDefaults.ACK_DEADLINE_SECONDS_MIN || deadline > PubSubDefaults.ACK_DEADLINE_SECONDS_MAX))
+        {
             throw new ArgumentOutOfRangeException(nameof(message), deadline, "AckDeadlineSeconds must be 0 (service default), or between 10 and 600 seconds.");
+        }
 
         if (!string.IsNullOrWhiteSpace(message.DeadLetterTopic) &&
             message.MaxDeliveryAttempts is { } attempts && attempts != 0 &&
             (attempts < PubSubDefaults.MAX_DELIVERY_ATTEMPTS_MIN || attempts > PubSubDefaults.MAX_DELIVERY_ATTEMPTS_MAX))
+        {
             throw new ArgumentOutOfRangeException(nameof(message), attempts, "MaxDeliveryAttempts must be 0 (service default), or between 5 and 100.");
+        }
     }
 
     /// <summary>

@@ -32,6 +32,12 @@ dotnet test tests/MVFC.Aspire.Helpers.Tests/MVFC.Aspire.Helpers.Tests.csproj --c
 5. Add integration tests in `tests/MVFC.Aspire.Helpers.Tests/`
 6. Update `README.md` and `README.pt-BR.md` with the new package entry
 
+Packable helper libraries declare `IsAspireSharedProject=true` and `IsPackable=true`.
+`Directory.Build.targets` centrally grants their internals to `MVFC.Aspire.Helpers.Tests`
+using the SDK `InternalsVisibleTo` item; do not repeat that item in individual projects.
+Keep additional friend assemblies local to the project that needs them (for example,
+Apigee's `DynamicProxyGenAssembly2`). Applications and test projects do not receive this grant.
+
 ## Branch naming
 
 - `feat/` — new feature or helper

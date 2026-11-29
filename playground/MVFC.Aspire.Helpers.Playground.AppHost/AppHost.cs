@@ -56,6 +56,16 @@ var bigQuery = builder.AddGcpBigQuery("bigquery")
                       .WithBigQueryConfigs(new BigQueryConfig("test-project", "test_dataset"))
                       .WithDataSeed("./bigquery-data/dump.yaml");
 
+// --- GCP Bigtable ---
+var bigtable = builder.AddGcpBigtable("bigtable")
+                      .WithBigtableConfigs(new BigtableConfig("test-project", "dev-instance",
+                          new BigtableTableConfig("users", "profile")))
+                      .WithDataSeed(new BigtableSeed("test-project", "dev-instance", "users",
+                          new BigtableSeedRow(ByteString.CopyFromUtf8("seed-alice"),
+                              new BigtableSeedCell("profile", ByteString.CopyFromUtf8("name"), ByteString.CopyFromUtf8("Alice"))),
+                          new BigtableSeedRow(ByteString.CopyFromUtf8("seed-bob"),
+                              new BigtableSeedCell("profile", ByteString.CopyFromUtf8("name"), ByteString.CopyFromUtf8("Bob")))));
+
 // --- GCP Spanner ---
 var spanner = builder.AddGcpSpanner("gcp-spanner")
                      .WithSpannerConfigs(spannerConfig)
@@ -118,6 +128,8 @@ var gotenberg = builder.AddGotenberg("gotenberg", port: 3000);
 
 // Referenciar recursos no projeto
 api.WithReference(cloudStorage)
+                 .WithReference(bigtable)
+                 .WaitForInitialization(bigtable)
                  .WaitFor(cloudStorage)
                  .WithReference(mongo)
                  .WaitForDumps(mongo)

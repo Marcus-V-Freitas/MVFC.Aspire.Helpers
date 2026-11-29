@@ -1,7 +1,22 @@
-namespace MVFC.Aspire.Helpers.Tests.Integration.HttpClients;
+﻿namespace MVFC.Aspire.Helpers.Tests.Integration.HttpClients;
 
 internal interface IPlaygroundApiClient
 {
+    [Get("/api/bigtable")]
+    internal Task<ApiResponse<string>> GetBigtableStatusAsync();
+
+    [Get("/api/bigtable/rows/{key}")]
+    internal Task<ApiResponse<string>> GetBigtableRowAsync(string key);
+
+    [Get("/api/bigtable/rows")]
+    internal Task<ApiResponse<string>> GetBigtableRowsAsync(string? prefix = null, int limit = 50);
+
+    [Put("/api/bigtable/rows/{key}")]
+    internal Task<ApiResponse<string>> PutBigtableRowAsync(string key, [Body] JsonNode body);
+
+    [Delete("/api/bigtable/rows/{key}")]
+    internal Task<ApiResponse<string>> DeleteBigtableRowAsync(string key);
+
     // Firestore
     [Get("/api/firestore/ping")]
     internal Task<ApiResponse<string>> GetFirestorePingAsync();

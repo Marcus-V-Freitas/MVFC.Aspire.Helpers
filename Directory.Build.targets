@@ -1,4 +1,8 @@
-<Project>
+﻿<Project>
+  <ItemGroup Condition="'$(IsAspireSharedProject)' == 'true' AND '$(IsPackable)' == 'true'">
+    <InternalsVisibleTo Include="MVFC.Aspire.Helpers.Tests" />
+  </ItemGroup>
+
   <ItemGroup Condition="'$(IsTestProject)' != 'true' AND !$([System.String]::new('$(MSBuildProjectDirectory)').Contains('playground'))">
     <PackageReference Include="MVFC.Pack.Analyzers">
       <PrivateAssets>all</PrivateAssets>

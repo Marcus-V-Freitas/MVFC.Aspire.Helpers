@@ -1,4 +1,7 @@
-global using System.Net.Mail;
+﻿global using System.Net.Mail;
+global using Google.Cloud.Bigtable.V2;
+global using BigtableTableName = Google.Cloud.Bigtable.Common.V2.TableName;
+global using MVFC.Aspire.Helpers.Playground.Api.Bigtable;
 global using System.Text.Json;
 global using Google.Api.Gax;
 global using Google.Cloud.Firestore;
@@ -32,4 +35,4 @@ global using RabbitMQ.Client.Exceptions;
 global using System.Net.Sockets;
 global using System.Diagnostics;
 global using MVFC.Aspire.Helpers.Playground.Api.Spanner;
-
+global using Google.Api.Gax.Grpc;

@@ -6,6 +6,8 @@
 
 | Contrato | O que comprova | O que não comprova |
 | --- | --- | --- |
+| Bigtable `WaitFor(bigtable)` | O emulador aceita conexões TCP | Tabelas, famílias ou conclusão do seed |
+| Consumidor `WaitForInitialization(bigtable)` | TCP pronto, tabelas/famílias provisionadas e seed compartilhado concluído | Lotes atômicos, IAM da nuvem ou persistência |
 | Redis `WithTcpHealthCheck()` + `WaitFor(redis)` | É possível estabelecer uma conexão TCP | Autenticação ou comandos Redis |
 | Startup Redis do playground | PING autenticado dentro do prazo configurado | Disponibilidade futura |
 | Mongo `WithPrimaryHealthCheck()` + `WaitFor(mongo)` | `hello.isWritablePrimary` é verdadeiro | Conclusão dos dumps |
@@ -24,6 +26,8 @@ Dumps, referências e espera podem ser configurados em qualquer ordem durante a 
 O comportamento existente de `WithReference` permanece disponível: sem `WaitForDumps`, os dumps são disparados depois que o primeiro projeto referenciador fica pronto. Consumidores que precisam dos seeds durante o startup devem habilitar a espera. O playground faz isso. Essa espera cria uma dependência real: não faça o startup do Mongo depender do mesmo consumidor.
 
 ## Imagens reproduzíveis
+
+Bigtable usa a imagem oficial Google Cloud CLI `emulators` fixada por digest verificado. `WithReference` fornece `BIGTABLE_EMULATOR_HOST` e conexão nomeada; o playground espera explicitamente a inicialização. Há uma tarefa por recurso, cancelamentos individuais não cancelam o trabalho compartilhado e o encerramento da aplicação cancela a execução. O seed usa timestamps estáveis alinhados a milissegundos e pode deixar escritas parciais em caso de falha. O emulador mantém dados somente em memória. Consulte o [guia Bigtable](../src/MVFC.Aspire.Helpers.GcpBigtable/README.pt-BR.md) para garantias e detecção no SDK.
 
 Helpers que selecionavam imagens flutuantes `latest` agora aplicam um digest SHA256 testado ao criar o recurso. Isso inclui Cloud Storage, BigQuery, Firestore, Pub/Sub e sua UI, Spanner, Mailpit, MongoDB, Redis e a imagem padrão do Redis Commander. As constantes históricas de tag continuam disponíveis; o padrão efetivo é o digest na anotação da imagem.
 

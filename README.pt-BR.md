@@ -59,6 +59,7 @@ Depois que você aprende como um helper funciona, os demais parecem imediatament
 | [MVFC.Aspire.Helpers.GcpFirestore](src/MVFC.Aspire.Helpers.GcpFirestore/README.pt-BR.md) | Google Cloud Firestore (emulador)   | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.GcpFirestore)   |
 | [MVFC.Aspire.Helpers.GcpBigQuery](src/MVFC.Aspire.Helpers.GcpBigQuery/README.pt-BR.md)   | Google Cloud BigQuery (emulador)    | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.GcpBigQuery)    |
 | [MVFC.Aspire.Helpers.GcpPubSub](src/MVFC.Aspire.Helpers.GcpPubSub/README.pt-BR.md)             | Google Pub/Sub (emulador + UI)      | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.GcpPubSub)      |
+| [MVFC.Aspire.Helpers.GcpBigtable](src/MVFC.Aspire.Helpers.GcpBigtable/README.pt-BR.md) | Google Cloud Bigtable (emulador) | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.GcpBigtable) |
 | [MVFC.Aspire.Helpers.GcpSpanner](src/MVFC.Aspire.Helpers.GcpSpanner/README.md)           | Google Cloud Spanner (emulador)     | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.GcpSpanner)     |
 | [MVFC.Aspire.Helpers.Gotenberg](src/MVFC.Aspire.Helpers.Gotenberg/README.md)             | Gotenberg (conversão de PDF)        | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Gotenberg)      |
 | [MVFC.Aspire.Helpers.WireMock](src/MVFC.Aspire.Helpers.WireMock/README.md)               | WireMock.Net (mock de APIs)         | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.WireMock)       |
@@ -78,6 +79,7 @@ dotnet add package MVFC.Aspire.Helpers.Mongo
 dotnet add package MVFC.Aspire.Helpers.GcpFirestore
 dotnet add package MVFC.Aspire.Helpers.GcpBigQuery
 dotnet add package MVFC.Aspire.Helpers.GcpPubSub
+dotnet add package MVFC.Aspire.Helpers.GcpBigtable
 dotnet add package MVFC.Aspire.Helpers.GcpSpanner
 dotnet add package MVFC.Aspire.Helpers.Gotenberg
 dotnet add package MVFC.Aspire.Helpers.WireMock
@@ -122,6 +124,11 @@ var pubSub = builder.AddGcpPubSub("gcp-pubsub")
 api.WithReference(pubSub)
     .WaitFor(pubSub);
 
+var bigtable = builder.AddGcpBigtable("bigtable")
+    .WithBigtableConfigs(new BigtableConfig("test-project", "dev-instance",
+        new BigtableTableConfig("users", "profile")));
+api.WithReference(bigtable).WaitForInitialization(bigtable);
+
 var spanner = builder.AddGcpSpanner("spanner")
     .WithSpannerConfigs(spannerConfig);
 
@@ -162,7 +169,7 @@ await builder.Build().RunAsync().ConfigureAwait(false);
 
 Você pode configurar os dumps do MongoDB com `WithDumps` antes ou depois de `WithReference`. Por padrão, os dumps são executados uma vez quando o projeto da primeira chamada a `WithReference` fica pronto. Se o startup precisar dos dados populados, use `api.WithReference(mongo).WaitForDumps(mongo)`: a opção aguarda um primary gravável e a conclusão compartilhada dos dumps antes de iniciar o consumidor. O playground usa essa opção. Consulte a [documentação do helper MongoDB](src/MVFC.Aspire.Helpers.Mongo/README.pt-BR.md#uso-rápido-no-aspire-apphost).
 
-As imagens padrão de Cloud Storage, BigQuery, Firestore, Pub/Sub/UI, Spanner, Mailpit, MongoDB, Redis e Redis Commander são fixadas por digests SHA256 testados, preservando as sobrescritas existentes. Consulte os [contratos de execução e evolução da plataforma](docs/runtime-contracts.pt-BR.md) para as garantias de prontidão e limites dos emuladores. Os assets dos pacotes usam Aspire **13.6.5 no .NET 9** e **17.0.0 no .NET 10/11**. O playground usa `Microsoft.NET.Sdk`, `Aspire.Hosting.Dotnet` e `AddDotnetProject`. As assinaturas com `ProjectResource` continuam disponíveis; sobrecargas genéricas também atendem ao novo modelo de projetos. A validação de compatibilidade permanece local, opcional e fora do CI/CD.
+As imagens padrão de Cloud Storage, BigQuery, Firestore, Pub/Sub/UI, Bigtable, Spanner, Mailpit, MongoDB, Redis e Redis Commander são fixadas por digests SHA256 testados, preservando as sobrescritas existentes. Consulte os [contratos de execução e evolução da plataforma](docs/runtime-contracts.pt-BR.md) para as garantias de prontidão e limites dos emuladores. Os assets dos pacotes usam Aspire **13.6.5 no .NET 9** e **17.0.0 no .NET 10/11**. O playground usa `Microsoft.NET.Sdk`, `Aspire.Hosting.Dotnet` e `AddDotnetProject`. As assinaturas com `ProjectResource` continuam disponíveis; sobrecargas genéricas também atendem ao novo modelo de projetos. A validação de compatibilidade permanece local, opcional e fora do CI/CD.
 
 ### Migração para a versão 13
 
@@ -194,6 +201,7 @@ src/
   MVFC.Aspire.Helpers.GcpFirestore/
   MVFC.Aspire.Helpers.GcpBigQuery/
   MVFC.Aspire.Helpers.GcpPubSub/
+  MVFC.Aspire.Helpers.GcpBigtable/
   MVFC.Aspire.Helpers.GcpSpanner/
   MVFC.Aspire.Helpers.Gotenberg/
   MVFC.Aspire.Helpers.Keycloak/
@@ -208,7 +216,7 @@ tests/
     Unit/          ← testes unitários por helper (xUnit v3, Microsoft.Testing.Platform)
     Integration/   ← testes de integração usando o AppHost (Aspire.Hosting.Testing)
 playground/
-  MVFC.Aspire.Helpers.Playground.AppHost/   ← orquestra todos os 13 helpers
+  MVFC.Aspire.Helpers.Playground.AppHost/   ← orquestra todos os 14 helpers
   MVFC.Aspire.Helpers.Playground.Api/       ← API de demonstração usada pelo AppHost
 ```
 
@@ -219,7 +227,7 @@ playground/
 ```mermaid
 flowchart TD
     subgraph Playground
-        AppHost["Playground.AppHost\n(orquestra os 13 helpers)"]
+        AppHost["Playground.AppHost\n(orquestra os 14 helpers)"]
         Api["Playground.Api\n(API de demonstração)"]
     end
 
@@ -230,6 +238,7 @@ flowchart TD
         FS[Firestore]
         BQ[BigQuery]
         PS[PubSub]
+        BT[Bigtable]
         SP[Spanner]
         GB[Gotenberg]
         WM[WireMock]
@@ -259,11 +268,11 @@ Vários helpers vão além de um simples `AddContainer`:
 
 | Mecanismo                                                                                                      | Helpers que utilizam                 |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| **Lifecycle hook `OnResourceReady`** — configura subscriptions Pub/Sub ou provisiona instâncias/bancos Spanner quando o recurso fica pronto  | PubSub, Spanner |
-| **Health checks TCP / MongoDB primary personalizados**                                                                    | Spanner, Mongo (opt-in), Redis (opt-in) |
+| **Lifecycle hook `OnResourceReady`** — configura subscriptions Pub/Sub ou provisiona instâncias/bancos Spanner quando o recurso fica pronto  | PubSub, Spanner, Bigtable |
+| **Health checks TCP / MongoDB primary personalizados**                                                                    | Spanner, Bigtable, Mongo (opt-in), Redis (opt-in) |
 | **Geração de arquivos de seed / bundle** — cria arquivos YAML ou arquivos de dump temporários na inicialização | BigQuery, Mongo, Keycloak            |
 | **Injeção automática de variáveis de ambiente** — `WithReference(xxx)` define connection strings e project IDs | Todos os helpers                     |
-| **Anotações de prevenção de duplicação** — evitam registrar o mesmo recurso duas vezes                         | Mongo, PubSub, Spanner, Keycloak     |
+| **Anotações de prevenção de duplicação** — evitam registrar o mesmo recurso duas vezes                         | Mongo, PubSub, Spanner, Bigtable, Keycloak     |
 
 ---
 
@@ -278,6 +287,7 @@ Todas as versões de pacotes são gerenciadas centralmente em [`Directory.Packag
 | `Google.Cloud.Storage.V1`                       | `5.0.0`  |
 | `Google.Cloud.Firestore`                        | `4.7.0`  |
 | `Google.Cloud.BigQuery.V2`                      | `3.12.0` |
+| `Google.Cloud.Bigtable.V2` / `Google.Cloud.Bigtable.Admin.V2` | `3.33.0` / `3.36.0` |
 | `Google.Cloud.Spanner.*`                        | `5.12.0` |
 | `MongoDB.Driver`                                | `3.14.1` |
 | `RabbitMQ.Client`                               | `7.3.0`  |
@@ -348,10 +358,12 @@ Para uma verificação local opcional após o build regular pelo Cake, execute `
 
 ## Cenários HTTP do playground
 
-A [coleção httpyac](playground/http/README.pt-BR.md) possui 15 cenários para conectividade, persistência, autenticação, mensageria, geração de PDF, captura local de email, policies do proxy Apigee e CRUD de Cloud Storage. Com o playground Aspire em execução, configure as URLs do dashboard em [variables.http](playground/http/variables.http) e abra um cenário na extensão httpyac do VS Code ou execute diretamente:
+A [coleção httpyac](playground/http/README.pt-BR.md) possui 16 cenários para conectividade, persistência, autenticação, mensageria, geração de PDF, captura local de email, policies do proxy Apigee e CRUD de Cloud Storage. Com o playground Aspire em execução, configure as URLs do dashboard em [variables.http](playground/http/variables.http) e abra um cenário na extensão httpyac do VS Code ou execute diretamente:
 
 ```sh
 httpyac send playground/http/01-smoke.http --all --bail --output short
 ```
 
 As variáveis compartilhadas são importadas pelos cenários, sem arquivos de ambiente ou executor PowerShell. RabbitMQ usa uma fila temporária isolada, e o CRUD de Storage cria e limpa seu próprio bucket. O cenário original de exclusão de Storage e o loop de quota Apigee continuam desabilitados por padrão; consulte o guia da coleção antes de habilitá-los.
+
+Use `WaitForInitialization(bigtable)` para aguardar tabelas e seed. Veja o [guia Bigtable](src/MVFC.Aspire.Helpers.GcpBigtable/README.pt-BR.md) e os [cenários HTTP](playground/http/16-bigtable.http).

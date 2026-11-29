@@ -6,6 +6,8 @@
 
 | Contract | What it proves | What it does not prove |
 | --- | --- | --- |
+| Bigtable `WaitFor(bigtable)` | The emulator accepts TCP connections | Tables, families or seed completion |
+| Consumer `WaitForInitialization(bigtable)` | TCP readiness and successful shared table/family provisioning and seed execution | Atomic batches, cloud IAM or durable storage |
 | Redis `WithTcpHealthCheck()` + `WaitFor(redis)` | A TCP connection can be established | Authentication or successful Redis commands |
 | Playground Redis startup | An authenticated PING succeeds within the configured budget | Future availability |
 | Mongo `WithPrimaryHealthCheck()` + `WaitFor(mongo)` | `hello.isWritablePrimary` is true | Dump completion |
@@ -24,6 +26,8 @@ Dump configuration, references and the wait can appear in any order during AppHo
 The existing `WithReference` behavior remains available: without `WaitForDumps`, dumps are triggered after the first referencing project becomes ready. A consumer that needs seeds during startup must opt into the wait. The playground does so. A wait adds a real dependency: never make Mongo startup depend on the same consumer.
 
 ## Reproducible container images
+
+Bigtable uses the official Google Cloud CLI `emulators` image pinned to a verified digest. Its `WithReference` supplies `BIGTABLE_EMULATOR_HOST` and a named connection; the playground explicitly waits for initialization. One task is shared per resource, consumer cancellation is isolated, and application shutdown cancels the shared work. Seeds use stable, millisecond-aligned cell timestamps and may leave partial writes on failure. The emulator stores data only in memory. See the [Bigtable guide](../src/MVFC.Aspire.Helpers.GcpBigtable/README.md) for exact guarantees and SDK detection settings.
 
 Helpers that previously selected floating `latest` images now apply a tested SHA256 digest when creating the resource. This includes Cloud Storage, BigQuery, Firestore, Pub/Sub and its UI, Spanner, Mailpit, MongoDB, Redis and the default Redis Commander image. The historical tag constants remain available; the effective default is the digest on the container image annotation.
 

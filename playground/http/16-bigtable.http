@@ -1,0 +1,85 @@
+﻿# @import ./variables.http
+
+### Conectividade pelo protocolo Bigtable
+# @name bigtableReady
+GET {{apiUrl}}/api/bigtable
+
+?? status == 200
+
+### Ler seed provisionado antes da API iniciar
+# @name bigtableSeed
+GET {{apiUrl}}/api/bigtable/rows/seed-alice
+
+?? status == 200
+{{
+  test("Seed Alice disponivel", () => {
+    require("assert").strictEqual(response.parsedBody.value, "Alice");
+  });
+}}
+
+### Criar linha exclusiva desta execucao
+# @name bigtableWrite
+{{
+  exports.bigtableKey = "httpyac-" + require("crypto").randomUUID();
+}}
+PUT {{apiUrl}}/api/bigtable/rows/{{bigtableKey}}
+Content-Type: application/json
+
+{ "value": "antes" }
+
+?? status == 204
+
+### Atualizar a mesma versao da celula
+# @name bigtableOverwrite
+# @ref bigtableWrite
+PUT {{apiUrl}}/api/bigtable/rows/{{bigtableKey}}
+Content-Type: application/json
+
+{ "value": "depois" }
+
+?? status == 204
+
+### Conferir valor atualizado
+# @name bigtableRead
+# @ref bigtableOverwrite
+GET {{apiUrl}}/api/bigtable/rows/{{bigtableKey}}
+
+?? status == 200
+{{
+  test("Valor atualizado", () => {
+    require("assert").strictEqual(response.parsedBody.value, "depois");
+  });
+}}
+
+### Listagem limitada ao prefixo exclusivo
+# @name bigtablePrefix
+# @ref bigtableRead
+GET {{apiUrl}}/api/bigtable/rows?prefix={{bigtableKey}}&limit=1
+
+?? status == 200
+{{
+  test("Uma linha com o prefixo esperado", () => {
+    require("assert").strictEqual(response.parsedBody.length, 1);
+    require("assert").strictEqual(response.parsedBody[0].key, bigtableKey);
+  });
+}}
+
+### Limite invalido
+# @name bigtableInvalidLimit
+GET {{apiUrl}}/api/bigtable/rows?limit=101
+
+?? status == 400
+
+### Remover apenas a linha desta execucao
+# @name bigtableDelete
+# @ref bigtablePrefix
+DELETE {{apiUrl}}/api/bigtable/rows/{{bigtableKey}}
+
+?? status == 204
+
+### Confirmar remocao
+# @name bigtableMissing
+# @ref bigtableDelete
+GET {{apiUrl}}/api/bigtable/rows/{{bigtableKey}}
+
+?? status == 404

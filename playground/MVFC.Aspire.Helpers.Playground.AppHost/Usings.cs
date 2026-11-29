@@ -1,4 +1,7 @@
-global using System.Net;
+﻿global using System.Net;
+global using Google.Protobuf;
+global using MVFC.Aspire.Helpers.GcpBigtable;
+global using MVFC.Aspire.Helpers.GcpBigtable.Models;
 global using System.Text;
 global using Bogus;
 global using Bogus.Extensions.Brazil;
