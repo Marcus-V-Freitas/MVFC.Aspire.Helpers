@@ -11,7 +11,7 @@ public static class CloudStorageEndpoints
             {
                 var fileStream = await storageClient.DownloadFileAsync(bucketName, file).ConfigureAwait(false);
 
-                await using(fileStream.ConfigureAwait(false))
+                await using (fileStream.ConfigureAwait(false))
                 {
                     using var reader = new StreamReader(fileStream);
                     var content = await reader.ReadToEndAsync().ConfigureAwait(false);

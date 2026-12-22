@@ -2,14 +2,15 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <AspireVersion>17.0.0</AspireVersion>
-    <AspireVersion Condition="'$(TargetFramework)' == 'net9.0'">[13.6.5]</AspireVersion>
-    <Net11Version>11.0.0</Net11Version>
-    <Net10Version>10.0.15</Net10Version>
-    <Net9Version>9.0.3</Net9Version>
+    <AspireVersion>17.0.2</AspireVersion>
+    <AspireVersion Condition="'$(TargetFramework)' == 'net9.0'">13.6.5</AspireVersion>
+    <Net11Version>11.0.1</Net11Version>
+    <Net10Version>10.0.16</Net10Version>
+    <Net9Version>9.0.23</Net9Version>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="MessagePack" Version="3.1.12" />
+
+    <PackageVersion Include="MessagePack" Version="4.1.2" />
     <PackageVersion Include="Microsoft.Testing.Platform" Version="2.5.3" />
     <PackageVersion Include="MVFC.Pack.Analyzers" Version="5.0.0" />
     <PackageVersion Include="Aspire.Hosting" Version="$(AspireVersion)" />
@@ -20,30 +21,33 @@
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="FluentAssertions" Version="[7.0.0]" />
     <PackageVersion Include="Google.Cloud.PubSub.V1" Version="3.40.0" />
-    <PackageVersion Include="Google.Cloud.Storage.V1" Version="5.0.0" />
+    <PackageVersion Include="Google.Cloud.Storage.V1" Version="5.1.0" />
     <PackageVersion Include="Google.Cloud.Spanner.Admin.Instance.V1" Version="5.12.0" />
     <PackageVersion Include="Google.Cloud.Spanner.Admin.Database.V1" Version="5.12.0" />
     <PackageVersion Include="Google.Cloud.Spanner.Data" Version="5.12.0" />
     <PackageVersion Include="Google.Cloud.Firestore" Version="4.7.0" />
     <PackageVersion Include="Google.Cloud.BigQuery.V2" Version="3.12.0" />
     <PackageVersion Include="Google.Cloud.Bigtable.V2" Version="3.33.0" />
-    <PackageVersion Include="Google.Cloud.Bigtable.Admin.V2" Version="3.36.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageVersion Include="MongoDB.Driver" Version="3.14.1" />
+    <PackageVersion Include="Google.Cloud.Bigtable.Admin.V2" Version="4.2.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="MongoDB.Driver" Version="3.14.2" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
-    <PackageVersion Include="RabbitMQ.Client" Version="7.3.0" />
+    <PackageVersion Include="RabbitMQ.Client" Version="7.3.1" />
     <PackageVersion Include="Refit" Version="[10.2.0]" />
     <PackageVersion Include="Moq" Version="4.21.0" />
     <PackageVersion Include="Refit.HttpClientFactory" Version="[10.2.0]" />
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />
-    <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.6.0" />
+    <PackageVersion Include="StackExchange.Redis" Version="3.6.0" />
     <PackageVersion Include="Humanizer" Version="3.0.10" />
-    <PackageVersion Include="WireMock.Net.minimal" Version="2.35.0" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <PackageVersion Include="WireMock.Net.minimal" Version="2.38.0" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <PackageVersion Include="System.Text.Json" Version="$(Net11Version)" />
     <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="$(Net11Version)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(Net11Version)" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(Net11Version)" />
@@ -51,14 +55,18 @@
     <PackageVersion Include="Microsoft.OpenApi" Version="3.11.1" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(Net10Version)" />
+    <PackageVersion Include="System.Text.Json" Version="$(Net10Version)" />
+    <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="$(Net10Version)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(Net10Version)" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(Net10Version)" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(Net10Version)" />
-    <PackageVersion Include="Microsoft.OpenApi" Version="2.12.2" />
+    <PackageVersion Include="Microsoft.OpenApi" Version="[2.12.2]" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net9.0'">
-    <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(Net10Version)" />
+    <PackageVersion Include="System.Text.Json" Version="$(Net10Version)" />
+    <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="$(Net9Version)" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(Net9Version)" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(Net9Version)" />
     <PackageVersion Include="Microsoft.OpenApi" Version="[2.7.5]" />

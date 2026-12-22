@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.1.1] - 2026-12-22
+
+### Added
+
+- Added the Aspire CLI 17.0.2 as a pinned local tool and a VS Code launch configuration for the playground.
+- Added `YamlDotNet` 18.1.2 and explicit `Microsoft.Bcl.Cryptography` and `System.Text.Json` package versions for .NET 9, 10 and 11.
+
+### Changed
+
+- Updated Aspire to 17.0.2 for .NET 10/11 and framework package baselines to .NET 9.0.23, .NET 10.0.16 and .NET 11.0.1. Changed the .NET 9 Aspire version declaration from `[13.6.5]` to `13.6.5`.
+- Updated `MessagePack` 3.1.12 → 4.1.2, `Google.Cloud.Storage.V1` 5.0.0 → 5.1.0, `Google.Cloud.Bigtable.Admin.V2` 3.36.0 → 4.2.0, `Microsoft.NET.Test.Sdk` 18.12.0 → 18.13.0, `MongoDB.Driver` 3.14.1 → 3.14.2, `RabbitMQ.Client` 7.3.0 → 7.3.1, `Scalar.AspNetCore` 3.3.0 → 3.6.0, `StackExchange.Redis` 3.4.35 → 3.6.0, `WireMock.Net.minimal` 2.35.0 → 2.38.0, `xunit.runner.visualstudio` 4.0.1 → 4.0.2 and `xunit.v3` 4.0.3 → 4.0.4.
+- Disabled roll-forward for the local .NET tools.
+
 ## [13.1.0] - 2026-11-28
 
 ### Added
@@ -727,6 +740,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cake build script
 - NuGet publish workflow
 
+[13.1.1]: https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/compare/v13.1.0...v13.1.1
 [13.1.0]: https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/compare/v13.0.0...v13.1.0
 [13.0.0]: https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/compare/v12.3.0...v13.0.0
 [12.3.0]: https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/compare/v12.2.1...v12.3.0

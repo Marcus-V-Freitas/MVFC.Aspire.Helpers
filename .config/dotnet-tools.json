@@ -13,13 +13,22 @@
       "version": "5.3.11",
       "commands": [
         "reportgenerator"
-      ]
+      ],
+      "rollForward": false
     },
     "dotnet-coverage": {
       "version": "18.12.0",
       "commands": [
         "dotnet-coverage"
-      ]
+      ],
+      "rollForward": false
+    },
+    "aspire.cli": {
+      "version": "17.0.2",
+      "commands": [
+        "aspire"
+      ],
+      "rollForward": false
     }
   }
 }
