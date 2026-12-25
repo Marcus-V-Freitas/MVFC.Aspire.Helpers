@@ -69,4 +69,13 @@ internal sealed record class MessageConfig(
     {
         get; init;
     }
+
+    /// <summary>
+    /// (Optional) Pub/Sub subscription filter expression evaluated against message attributes.
+    /// When set, the subscription is created with this filter via <c>CreateSubscriptionAsync</c>.
+    /// </summary>
+    public string? Filter
+    {
+        get; init;
+    }
 }

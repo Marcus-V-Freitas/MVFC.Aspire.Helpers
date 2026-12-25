@@ -1,0 +1,27 @@
+# @import ./variables.http
+
+### MongoDB: três membros e um primário
+# @name mongoReplicaSet
+GET {{apiUrl}}/api/mongo/replica-set
+
+?? status == 200
+{{
+  test("O primário é um dos três membros", () => {
+    const assert = require("assert");
+    assert.strictEqual(response.parsedBody.members.length, 3);
+    assert.ok(response.parsedBody.members.includes(response.parsedBody.primary));
+  });
+  exports.documentId = `httpyac-${require("crypto").randomUUID()}`;
+}}
+
+### MongoDB: grava com confirmação da maioria
+# @name mongoWrite
+POST {{apiUrl}}/api/mongo/documents/{{documentId}}
+
+?? status == 201
+
+### MongoDB: lê o documento gravado
+# @name mongoRead
+GET {{apiUrl}}/api/mongo/documents/{{documentId}}
+
+?? status == 200

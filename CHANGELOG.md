@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [15.1.0] - 2026-12-25
+
+### Added
+
+- Added `WithReplicaSetMembers(members)` to the Mongo helper, running 1 to 7 members in one container with automatic failover for host clients. Existing volumes are adjusted when the count changes, and `WithPrimaryHealthCheck` requires every configured member.
+- Added `WithFilter(filter)` on `PubSubSubscriptionConfigBuilder` (GcpPubSub) to filter messages by attributes, validating filter equivalence/conflicts and retrying creation while the emulator has not created the topic yet.
+- Added playground support for a three-member MongoDB replica set (`GET /api/mongo/replica-set`, `POST` and `GET /api/mongo/documents/{id}`), Pub/Sub message attributes (`GET /api/pub-sub-enter?type=order`) and the `20-mongo-replica-set.http` scenario.
+- Added unit and real-container integration tests for MongoDB failover, member count changes on existing volumes, remapped ports, Pub/Sub attribute filtering and shared topics.
+
+### Changed
+
+- Updated default `thekevjames/gcloud-pubsub-emulator` image from `592.0.0` to `594.0.1` (`sha256:dc71408b146dda02b18e08d5f4d0f1d7e9802b05c370b92a2b2c2517b547243f`).
+- MongoDB initialization now waits for a writable primary instead of sleeping for fixed periods.
+- Updated English and Portuguese READMEs with the new methods, the missing Keycloak builder methods and current dependency versions.
+
+### Fixed
+
+- Topics shared by several subscriptions or dead letters are now declared once to the Pub/Sub emulator. Repeated declarations stopped its setup before the remaining topics were created.
+- Removed a false MongoDB initialization error caused by `tojson`, which is unavailable in the image's `mongosh`.
+
+### Upgrading from 15.0.0
+
+- Existing configurations keep one MongoDB member and the same connection string. To stop using `WithReplicaSetMembers` with a persistent volume, first run once with `WithReplicaSetMembers(1)`.
+
 ## [15.0.0] - 2026-12-25
 
 ### Added

@@ -6,6 +6,12 @@ GET {{apiUrl}}/api/pub-sub-enter
 
 ?? status == 200
 
+### Publicar com atributo compativel com filtered-subscription (type=order)
+# @name pubSubPublishFiltered
+GET {{apiUrl}}/api/pub-sub-enter?type=order
+
+?? status == 200
+
 ### Simular o envelope push diretamente no receptor HTTP
 # Este request valida o receptor; nao comprova a entrega assincrona do emulador.
 # @name pubSubPushSimulation

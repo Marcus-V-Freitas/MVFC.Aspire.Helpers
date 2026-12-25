@@ -8,30 +8,30 @@ internal static class PubSubProjectBuilder
 {
     /// <summary>
     /// Builds the string with projectId, topics, and subscriptions in the format expected by the emulator.
+    /// Each topic appears once, because the emulator image stops creating resources when a topic is repeated.
     /// </summary>
     internal static string Build(PubSubConfig pubSubConfig)
     {
         ArgumentNullException.ThrowIfNull(pubSubConfig);
 
-        var sb = new StringBuilder(pubSubConfig.ProjectId);
+        var topics = pubSubConfig.MessageConfigs
+            .SelectMany(GetDeclarations)
+            .GroupBy(declaration => declaration.Topic, StringComparer.Ordinal)
+            .Select(topic => string.Join(PubSubDefaults.SUBSCRIPTION_DELIMITER,
+                topic.Select(declaration => declaration.Subscription).OfType<string>().Distinct(StringComparer.Ordinal).Prepend(topic.Key)));
 
-        return pubSubConfig.MessageConfigs.Count == 0
-            ? sb.ToString()
-            : sb.Append(PubSubDefaults.CREATION_DELIMITER)
-                 .AppendJoin(PubSubDefaults.CREATION_DELIMITER,
-                     pubSubConfig.MessageConfigs.Select(m => BuildTopicSubscription(m) + BuildDeadLetter(m.DeadLetterTopic)))
-                 .ToString();
+        return string.Join(PubSubDefaults.CREATION_DELIMITER, topics.Prepend(pubSubConfig.ProjectId));
     }
 
-    private static string BuildTopicSubscription(MessageConfig mc) =>
-        string.IsNullOrWhiteSpace(mc.SubscriptionName) ? mc.TopicName
-        : $"{mc.TopicName}{PubSubDefaults.SUBSCRIPTION_DELIMITER}{mc.SubscriptionName}";
-
-    private static string BuildDeadLetter(string? deadLetterTopic)
+    /// <summary>
+    /// Lists the topics declared by a message. Filtered subscriptions are omitted because the helper creates them later.
+    /// </summary>
+    private static IEnumerable<(string Topic, string? Subscription)> GetDeclarations(MessageConfig messageConfig)
     {
-        if (string.IsNullOrWhiteSpace(deadLetterTopic))
-            return string.Empty;
-        var sub = $"{deadLetterTopic}-subscription";
-        return $"{PubSubDefaults.CREATION_DELIMITER}{deadLetterTopic}{PubSubDefaults.SUBSCRIPTION_DELIMITER}{sub}";
+        var createdByEmulator = !string.IsNullOrWhiteSpace(messageConfig.SubscriptionName) && string.IsNullOrWhiteSpace(messageConfig.Filter);
+        yield return (messageConfig.TopicName, createdByEmulator ? messageConfig.SubscriptionName : null);
+
+        if (!string.IsNullOrWhiteSpace(messageConfig.DeadLetterTopic))
+            yield return (messageConfig.DeadLetterTopic, $"{messageConfig.DeadLetterTopic}-subscription");
     }
 }

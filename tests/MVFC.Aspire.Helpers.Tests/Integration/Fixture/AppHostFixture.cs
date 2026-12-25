@@ -13,6 +13,15 @@ public sealed class AppHostFixture : IAsyncLifetime
     internal IKeycloakTokenClient KeycloakApi { get; private set; } = default!;
     internal IApigeeApiClient ApigeeApi { get; private set; } = default!;
 
+    internal string GetPubSubEndpoint()
+    {
+        var endpoint = _appHost.GetEndpoint("gcp-pubsub", "http");
+        return $"{endpoint.Host}:{endpoint.Port}";
+    }
+
+    internal Task KillMongoMemberAsync(string address, CancellationToken cancellationToken) =>
+        _appHost.KillMongoMemberAsync(address, cancellationToken);
+
     public async ValueTask InitializeAsync()
     {
         _appHost = new ProjectAppHost();

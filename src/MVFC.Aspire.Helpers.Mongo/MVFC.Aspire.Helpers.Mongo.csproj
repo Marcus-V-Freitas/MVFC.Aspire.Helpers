@@ -23,6 +23,8 @@
 	<None Include="icon.png" Pack="true" PackagePath="" />
 	<None Include="README.md" Pack="true" PackagePath="" />
 	<EmbeddedResource Include="Resources\init-replica-set.js" />
+	<EmbeddedResource Include="Resources\replica-set-members.sh" />
+	<EmbeddedResource Include="Resources\reconcile-members.js" />
   </ItemGroup>
 
   <ItemGroup>

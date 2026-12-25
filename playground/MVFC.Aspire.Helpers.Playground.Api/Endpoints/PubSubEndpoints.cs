@@ -1,12 +1,16 @@
-﻿namespace MVFC.Aspire.Helpers.Playground.Api.Endpoints;
+namespace MVFC.Aspire.Helpers.Playground.Api.Endpoints;
 
 public static class PubSubEndpoints
 {
     public static void MapPubSubEndpoints(this IEndpointRouteBuilder apiGroup) 
     {
-        apiGroup.MapGet("/pub-sub-enter", async (IMessagePublisher messagePublisher) => 
+        apiGroup.MapGet("/pub-sub-enter", async (IMessagePublisher messagePublisher, string? type = null) => 
         {
-            await messagePublisher.PublishAsync("test-topic", "ola mundo").ConfigureAwait(false);
+            Dictionary<string, string>? attributes = string.IsNullOrWhiteSpace(type)
+                ? null
+                : new Dictionary<string, string> { ["type"] = type };
+
+            await messagePublisher.PublishAsync("test-topic", "ola mundo", attributes).ConfigureAwait(false);
 
             return Results.Ok();
         });

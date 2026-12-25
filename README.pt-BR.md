@@ -312,15 +312,15 @@ Todas as versões de pacotes são gerenciadas centralmente em [`Directory.Packag
 | ----------------------------------------------- | -------- |
 | `Aspire.Hosting`                                | `13.6.5` (.NET 9) / `17.0.2` (.NET 10/11) |
 | `Google.Cloud.PubSub.V1`                        | `3.40.0` |
-| `Google.Cloud.Storage.V1`                       | `5.0.0`  |
+| `Google.Cloud.Storage.V1`                       | `5.1.0`  |
 | `Google.Cloud.Firestore`                        | `4.7.0`  |
 | `Google.Cloud.BigQuery.V2`                      | `3.12.0` |
-| `Google.Cloud.Bigtable.V2` / `Google.Cloud.Bigtable.Admin.V2` | `3.33.0` / `3.36.0` |
+| `Google.Cloud.Bigtable.V2` / `Google.Cloud.Bigtable.Admin.V2` | `3.33.0` / `4.2.0` |
 | `Google.Cloud.Spanner.*`                        | `5.12.0` |
-| `MongoDB.Driver`                                | `3.14.1` |
-| `RabbitMQ.Client`                               | `7.3.0`  |
-| `StackExchange.Redis`                           | `3.4.35` |
-| `WireMock.Net.minimal`                          | `2.35.0` |
+| `MongoDB.Driver`                                | `3.14.2` |
+| `RabbitMQ.Client`                               | `7.3.1`  |
+| `StackExchange.Redis`                           | `3.6.0`  |
+| `WireMock.Net.minimal`                          | `2.38.0` |
 | `Bogus` (seed data)                             | `35.6.5` |
 | `Microsoft.Extensions.Diagnostics.HealthChecks` | por TFM  |
 | `MinVer` (SemVer por git tags)                  | `8.0.0`  |
@@ -386,7 +386,7 @@ Para uma verificação local opcional após o build regular pelo Cake, execute `
 
 ## Cenários HTTP do playground
 
-A [coleção httpyac](playground/http/README.pt-BR.md) possui 18 cenários para conectividade, persistência, autenticação, mensageria, segredos, geração de PDF, captura local de email, policies do proxy Apigee, CRUD de Cloud Storage, Vault e Solace. Com o playground Aspire em execução, configure as URLs do dashboard em [variables.http](playground/http/variables.http) e abra um cenário na extensão httpyac do VS Code ou execute diretamente:
+A [coleção httpyac](playground/http/README.pt-BR.md) possui 19 cenários para conectividade, persistência, autenticação, mensageria, segredos, geração de PDF, captura local de email, policies do proxy Apigee, CRUD de Cloud Storage, Vault e Solace. Com o playground Aspire em execução, configure as URLs do dashboard em [variables.http](playground/http/variables.http) e abra um cenário na extensão httpyac do VS Code ou execute diretamente:
 
 ```sh
 httpyac send playground/http/01-smoke.http --all --bail --output short
@@ -396,4 +396,4 @@ As variáveis compartilhadas são importadas pelos cenários, sem arquivos de am
 
 Use `WaitForInitialization(bigtable)` para aguardar tabelas e seed. Veja o [guia Bigtable](src/MVFC.Aspire.Helpers.GcpBigtable/README.pt-BR.md) e os [cenários HTTP](playground/http/16-bigtable.http).
 
-Para as integrações mais recentes, veja os cenários HTTP de [Vault](playground/http/17-vault.http) e [Solace](playground/http/19-solace.http).
+Para as integrações mais recentes, veja os cenários HTTP de [Vault](playground/http/17-vault.http), [Solace](playground/http/19-solace.http) e [replica set do MongoDB](playground/http/20-mongo-replica-set.http).

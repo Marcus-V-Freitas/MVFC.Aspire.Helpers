@@ -1,4 +1,5 @@
 ﻿global using System.Collections.Concurrent;
+global using System.Globalization;
 global using System.Net;
 global using System.Reflection;
 global using Aspire.Hosting;

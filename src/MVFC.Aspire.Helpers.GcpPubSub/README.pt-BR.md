@@ -15,7 +15,7 @@ Helpers para integração com Google Pub/Sub em projetos .NET Aspire, incluindo 
 
 Use `.WithConfigurationTimeout(120)` para alterar o prazo padrão de configuração de 60 segundos por emulador. São aceitos segundos inteiros positivos até 4.294.967. O prazo é compartilhado entre resolução dos endpoints e toda a configuração das subscriptions; não é reiniciado por subscription. `.WithWaitTimeout(...)` controla a imagem separadamente. A UI é uma dependência administrativa opcional; consumidores devem aguardar o próprio emulador.
 
-A configuração das subscriptions tem um prazo total padrão de 60 segundos, incluindo a resolução dos endpoints do emulador e do consumidor, a criação do cliente e os retries do SDK. As consultas repetem erros transitórios do SDK e `NotFound` enquanto a imagem cria as subscriptions declaradas, com backoff exponencial, jitter e até 30 tentativas. As atualizações mantêm a política de retry do SDK. O cancelamento do AppHost interrompe chamadas e esperas; o esgotamento do prazo total gera `TimeoutException`. Início, conclusão e falhas finais são registrados no recurso do emulador no dashboard Aspire. `WithWaitTimeout` continua controlando somente o timeout de inicialização da imagem.
+A configuração das subscriptions tem um prazo total padrão de 60 segundos, incluindo a resolução dos endpoints do emulador e do consumidor, a criação do cliente e os retries do SDK. As consultas e a criação de subscriptions com filtro repetem erros transitórios do SDK e `NotFound` enquanto a imagem cria os tópicos e as subscriptions declarados, com backoff exponencial, jitter e até 30 tentativas. As atualizações mantêm a política de retry do SDK. O cancelamento do AppHost interrompe chamadas e esperas; o esgotamento do prazo total gera `TimeoutException`. Início, conclusão e falhas finais são registrados no recurso do emulador no dashboard Aspire. `WithWaitTimeout` continua controlando somente o timeout de inicialização da imagem.
 
 As configurações podem ser adicionadas antes ou depois das referências. O provisionamento lê a configuração vigente quando o emulador fica pronto. Cada assinatura push deve selecionar seu consumidor por `.WithPushEndpoint(endpoint, route)`. Não há destino implícito derivado de `WithReference(pubSub)`.
 
@@ -122,7 +122,10 @@ var gcpPubSub = builder.AddGcpPubSub("gcp-pubsub")
             .WithSubscription(name: "test-subscription", subscription => subscription
                 .WithPushEndpoint(endpoint: api.GetEndpoint("http"), route: "/api/pub-sub-exit")
                 .WithDeadLetter(topicName: "test-dead-letter-topic", maxDeliveryAttempts: 5)
-                .WithAckDeadline(seconds: 300))))
+                .WithAckDeadline(seconds: 300))
+            .WithSubscription(name: "filtered-subscription", subscription => subscription
+                .WithFilter(filter: "attributes.type = \"order\"")
+                .WithAckDeadline(seconds: 60))))
     .WithWaitTimeout(seconds: 5)
     .WithConfigurationTimeout(seconds: 120);
 
@@ -151,6 +154,7 @@ await builder.Build().RunAsync();
 | `WithPushEndpoint(endpoint, route)`               | Configura entrega push combinando a porta de `endpoint` e a `route`.  |
 | `WithDeadLetter(topicName, maxDeliveryAttempts)`  | Configura encaminhamento para DLQ (tentativas padrão: `5`).           |
 | `WithAckDeadline(seconds)`                        | Define o prazo de confirmação (ack) em segundos (padrão: `300`).      |
+| `WithFilter(filter)`                              | Define um filtro por atributos da mensagem (ex.: `attributes.type = "order"`). Assinaturas filtradas são criadas via `CreateSubscriptionAsync`, pois o filtro é imutável após a criação. |
 
 **Observação:** Se `DeadLetterTopic` for informado, a subscription `{DeadLetterTopic}-subscription` será criada automaticamente.
 

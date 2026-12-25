@@ -19,7 +19,7 @@ public static class MongoExtensions
         if (builder.Resource.Annotations.OfType<HealthCheckAnnotation>().Any(annotation => annotation.Key == key))
             return builder;
 
-        var check = new MongoPrimaryHealthCheck(builder.Resource.MongoEndpoint);
+        var check = new MongoMembersHealthCheck(builder.Resource);
         builder.ApplicationBuilder.Services.AddHealthChecks().Add(new HealthCheckRegistration(
             key, _ => check, failureStatus: null, tags: null, timeout: TimeSpan.FromSeconds(3)));
 
@@ -48,6 +48,66 @@ public static class MongoExtensions
                       .WithReplicaSetArgs()
                       .WithMongoEndpoint(port)
                       .WithReplicaSetInitScript();
+    }
+
+    /// <summary>
+    /// Sets the total number of Replica Set members, which run in the same container and can elect a new primary.
+    /// Consecutive ports are used, starting at the port given to <see cref="AddMongoReplicaSet"/>.
+    /// Host clients receive all members; containers and remapped ports connect directly to member 0, without failover.
+    /// </summary>
+    /// <remarks>
+    /// Requires the official MongoDB image, version 5 or later. An existing data volume is adjusted to the new count.
+    /// To stop using this method with a persistent volume, first run once with one member.
+    /// </remarks>
+    /// <param name="builder">MongoDB replica set resource builder.</param>
+    /// <param name="members">Total members, including the primary: from 1 to 7. Prefer odd numbers.</param>
+    /// <returns>The resource builder for chaining.</returns>
+    public static IResourceBuilder<MongoReplicaSetResource> WithReplicaSetMembers(
+        this IResourceBuilder<MongoReplicaSetResource> builder,
+        int members)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentOutOfRangeException.ThrowIfLessThan(members, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(members, MongoDefaults.MAX_MEMBERS);
+
+        var resource = builder.Resource;
+        var firstEndpoint = resource.Annotations.OfType<EndpointAnnotation>()
+            .Single(endpoint => endpoint.Name == MongoReplicaSetResource.MONGO_ENDPOINT_NAME);
+        var hostPort = firstEndpoint.Port ?? 0;
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(members, IPEndPoint.MaxPort - hostPort + 1);
+
+        // Advertised addresses work on both sides only when the container and host ports are equal.
+        var containerPort = members == 1 || hostPort == 0 ? MongoDefaults.HOST_PORT : hostPort;
+        firstEndpoint.TargetPort = containerPort;
+
+        foreach (var endpoint in resource.Annotations.OfType<EndpointAnnotation>().Where(endpoint => endpoint != firstEndpoint).ToArray())
+            resource.Annotations.Remove(endpoint);
+
+        for (var index = 1; index < members; index++)
+        {
+            builder.WithEndpoint(
+                port: hostPort == 0 ? 0 : hostPort + index,
+                targetPort: containerPort + index,
+                scheme: MongoReplicaSetResource.MONGO_ENDPOINT_NAME,
+                name: MongoReplicaSetResource.GetMemberEndpointName(index),
+                isProxied: true,
+                isExternal: true);
+        }
+
+        builder.WithEnvironment(MongoDefaults.MEMBERS_ENV_VAR, members.ToString(CultureInfo.InvariantCulture))
+               .WithEnvironment(MongoDefaults.BASE_PORT_ENV_VAR, containerPort.ToString(CultureInfo.InvariantCulture));
+
+        resource.Members = members;
+        if (resource.UsesMembersScript)
+            return builder;
+
+        resource.UsesMembersScript = true;
+        return builder.WithEntrypoint("bash")
+            .WithContainerFiles(MongoDefaults.MEMBERS_SCRIPTS_PATH,
+            [
+                CreateScript(MongoDefaults.MEMBERS_SCRIPT_FILENAME, ReplicaSetScriptProvider.GetMembersScript()),
+                CreateScript(MongoDefaults.RECONCILE_SCRIPT_FILENAME, ReplicaSetScriptProvider.GetReconcileScript()),
+            ]);
     }
 
     /// <summary>
@@ -175,7 +235,7 @@ public static class MongoExtensions
         ArgumentNullException.ThrowIfNull(mongo);
 
         project.WithReference(source: mongo)
-               .WithEnvironment(MongoDefaults.DEFAULT_CONNECTION_STRING_SECTION, mongo.Resource.ConnectionStringExpression);
+               .WithEnvironment(context => context.EnvironmentVariables[MongoDefaults.DEFAULT_CONNECTION_STRING_SECTION] = mongo.Resource.ConnectionStringExpression);
 
         RegisterDumpsExecutor(project, mongo);
 
@@ -246,11 +306,19 @@ public static class MongoExtensions
     }
 
     /// <summary>
-    /// Adds the arguments required to enable the Replica Set.
+    /// Adds the arguments required to enable the Replica Set or to run the member management script.
     /// </summary>
     private static IResourceBuilder<MongoReplicaSetResource> WithReplicaSetArgs(
         this IResourceBuilder<MongoReplicaSetResource> resource) =>
-            resource.WithArgs(MongoDefaults.REPL_SET_ARG, MongoDefaults.REPLICA_SET_NAME, MongoDefaults.BIND_IP_ALL_ARG);
+            resource.WithArgs(context =>
+            {
+                string[] args = resource.Resource.UsesMembersScript
+                    ? [$"{MongoDefaults.MEMBERS_SCRIPTS_PATH}/{MongoDefaults.MEMBERS_SCRIPT_FILENAME}"]
+                    : [MongoDefaults.REPL_SET_ARG, MongoDefaults.REPLICA_SET_NAME, MongoDefaults.BIND_IP_ALL_ARG];
+
+                foreach (var arg in args)
+                    context.Args.Add(arg);
+            });
 
     /// <summary>
     /// Configures the MongoDB endpoint in the container.
@@ -275,17 +343,20 @@ public static class MongoExtensions
     private static IResourceBuilder<MongoReplicaSetResource> WithReplicaSetInitScript(
         this IResourceBuilder<MongoReplicaSetResource> resource)
     {
-        var initScript = ReplicaSetScriptProvider.GetInitScript();
-
         return resource.WithContainerFiles(MongoDefaults.INIT_SCRIPTS_PATH,
         [
-            new ContainerFile
-            {
-                Name = MongoDefaults.REPLICA_SET_INIT_SCRIPT_FILENAME,
-                Contents = initScript,
-                Mode = UnixFileMode.UserRead | UnixFileMode.UserWrite |
-                       UnixFileMode.GroupRead | UnixFileMode.OtherRead
-            }
+            CreateScript(MongoDefaults.REPLICA_SET_INIT_SCRIPT_FILENAME, ReplicaSetScriptProvider.GetInitScript()),
         ]);
     }
+
+    /// <summary>
+    /// Creates a readable script file for the container.
+    /// </summary>
+    private static ContainerFile CreateScript(string name, string contents) => new()
+    {
+        Name = name,
+        Contents = contents,
+        Mode = UnixFileMode.UserRead | UnixFileMode.UserWrite |
+               UnixFileMode.GroupRead | UnixFileMode.OtherRead,
+    };
 }

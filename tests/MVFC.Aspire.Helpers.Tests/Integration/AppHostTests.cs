@@ -188,6 +188,33 @@ public sealed class AppHostTests(AppHostFixture fixture) : IClassFixture<AppHost
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task MongoReplicaSet_WhenPrimaryCrashes_ShouldElectAnotherMemberAndKeepAcceptingWrites()
+    {
+        // Arrange
+        var firstId = $"before-{Guid.NewGuid():N}";
+        var secondId = $"after-{Guid.NewGuid():N}";
+        using var initial = await _fixture.PlaygroundApi.GetMongoReplicaSetAsync();
+        var before = JsonNode.Parse(initial.Content!)!;
+        var oldPrimary = before["primary"]!.GetValue<string>();
+        using var firstWrite = await _fixture.PlaygroundApi.CreateMongoDocumentAsync(firstId);
+
+        // Act
+        await _fixture.KillMongoMemberAsync(oldPrimary, TestContext.Current.CancellationToken);
+        using var secondWrite = await _fixture.PlaygroundApi.CreateMongoDocumentAsync(secondId);
+        using var current = await _fixture.PlaygroundApi.GetMongoReplicaSetAsync();
+        using var firstRead = await _fixture.PlaygroundApi.GetMongoDocumentAsync(firstId);
+        using var secondRead = await _fixture.PlaygroundApi.GetMongoDocumentAsync(secondId);
+
+        // Assert
+        var members = before["members"]!.AsArray().Select(member => member!.GetValue<string>()).ToArray();
+        var newPrimary = JsonNode.Parse(current.Content!)!["primary"]!.GetValue<string>();
+        members.Should().HaveCount(3).And.Contain(oldPrimary).And.Contain(newPrimary);
+        newPrimary.Should().NotBe(oldPrimary);
+        new[] { firstWrite.StatusCode, secondWrite.StatusCode }.Should().OnlyContain(status => status == HttpStatusCode.Created);
+        new[] { firstRead.StatusCode, secondRead.StatusCode }.Should().OnlyContain(status => status == HttpStatusCode.OK);
+    }
+
     #endregion
 
     #region CloudStorage
@@ -214,6 +241,39 @@ public sealed class AppHostTests(AppHostFixture fixture) : IClassFixture<AppHost
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task PubSubFilteredSubscription_ShouldDeliverOnlyMatchingMessagesFromPlaygroundApi()
+    {
+        // Arrange
+        var ct = TestContext.Current.CancellationToken;
+        var subscriber = await new SubscriberServiceApiClientBuilder
+        {
+            Endpoint = _fixture.GetPubSubEndpoint(),
+            ChannelCredentials = ChannelCredentials.Insecure,
+        }.BuildAsync(ct);
+        var subscriptionName = SubscriptionName.FromProjectSubscription("test-project", "filtered-subscription");
+
+        // Act
+        using var noAttrResponse = await _fixture.PlaygroundApi.GetPubSubEnterAsync();
+        using var wrongAttrResponse = await _fixture.PlaygroundApi.GetPubSubEnterAsync(type: "invoice");
+        using var matchingResponse = await _fixture.PlaygroundApi.GetPubSubEnterAsync(type: "order");
+
+        var subscription = await subscriber.GetSubscriptionAsync(subscriptionName, ct);
+        var pulled = await subscriber.PullAsync(subscriptionName, maxMessages: 10, ct);
+
+        // Assert
+        noAttrResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        wrongAttrResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        matchingResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        subscription.Filter.Should().Be("attributes.type = \"order\"");
+        pulled.ReceivedMessages.Should().NotBeEmpty();
+        pulled.ReceivedMessages.Should().OnlyContain(m =>
+            m.Message.Attributes.ContainsKey("type") &&
+            m.Message.Attributes["type"] == "order");
+
+        await subscriber.AcknowledgeAsync(subscriptionName, pulled.ReceivedMessages.Select(m => m.AckId), ct);
     }
 
     #endregion

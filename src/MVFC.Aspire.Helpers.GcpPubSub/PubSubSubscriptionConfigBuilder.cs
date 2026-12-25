@@ -12,6 +12,7 @@ public sealed class PubSubSubscriptionConfigBuilder
     private string? _deadLetterTopic;
     private int? _maxDeliveryAttempts;
     private int? _ackDeadlineSeconds;
+    private string? _filter;
 
     internal PubSubSubscriptionConfigBuilder(string topicName, string subscriptionName)
     {
@@ -60,11 +61,24 @@ public sealed class PubSubSubscriptionConfigBuilder
         return this;
     }
 
+    /// <summary>
+    /// Sets a Pub/Sub filter expression evaluated against message attributes for this subscription.
+    /// </summary>
+    /// <param name="filter">Filter expression (for example, <c>attributes.type = "order"</c>).</param>
+    public PubSubSubscriptionConfigBuilder WithFilter(string filter)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filter);
+
+        _filter = filter;
+        return this;
+    }
+
     internal MessageConfig Build() => new(_topicName, _subscriptionName, _pushEndpoint)
     {
         PushEndpointReference = _pushEndpointReference,
         DeadLetterTopic = _deadLetterTopic,
         MaxDeliveryAttempts = _maxDeliveryAttempts,
-        AckDeadlineSeconds = _ackDeadlineSeconds
+        AckDeadlineSeconds = _ackDeadlineSeconds,
+        Filter = _filter
     };
 }

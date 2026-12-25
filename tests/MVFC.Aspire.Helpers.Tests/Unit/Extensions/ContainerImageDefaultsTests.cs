@@ -6,7 +6,7 @@ public sealed class ContainerImageDefaultsTests
     [InlineData("storage", "797ce226d62f947c009dc40246b30cfb456b8473d8241407f9d6f2c04e4d69ef")]
     [InlineData("bigquery", "f4e428d265a93dc5ce36c294e1c584c7c9b384117d47ab8ddbb63d8d50b7f393")]
     [InlineData("firestore", "74dc4be151bd8849117f00dfc0ff329be1919527261916893ef199a04a044137")]
-    [InlineData("pubsub", "142fff1a0fa63e23559e86de8f39774e342c1654b533fd15532a495adabe9626")]
+    [InlineData("pubsub", "dc71408b146dda02b18e08d5f4d0f1d7e9802b05c370b92a2b2c2517b547243f")]
     [InlineData("pubsub-ui", "df024580ba3b3f091584e785c7ad71816a77d5730b0e514e4ba7598ddb10aa2c")]
     [InlineData("spanner", "18a56fd557011e50e1733a9232e8d17ec9bdd7e51f6cf7660f14c234479f4f36")]
     [InlineData("mailpit", "c96991d9bef73594c246d89ca81411d4e916f03e76a7d2d72fa2ab5dd3c9ce24")]

@@ -70,6 +70,7 @@ A extensão funciona sem instalar o CLI. Evite execução paralela de requests e
 | [14-storage.http](14-storage.http) | Criação de bucket, upload, metadados, listagem por prefixo, download, sobrescrita, atualização de metadados, cópia, exclusão direta e pela API | Cria e remove somente seu próprio bucket `httpyac-<uuid>` e seus objetos |
 | [15-apigee-quota-opcional.http](15-apigee-quota-opcional.http) | Loop: cinco chamadas aceitas e uma sexta com HTTP 429 | Altera o contador de quota de um identificador exclusivo; desabilitado por padrão |
 | [16-bigtable.http](16-bigtable.http) | Prontidão, seed Alice, listagem por prefixo, criação, atualização, exclusão e 404 | Cria e remove somente a linha `httpyac-<uuid>`; interrupção pode deixar essa linha |
+| [20-mongo-replica-set.http](20-mongo-replica-set.http) | Três membros MongoDB, um primário, gravação pela maioria e leitura | Mantém um documento `httpyac-<uuid>` |
 
 ### Apigee
 

@@ -15,7 +15,7 @@ Helpers for integrating with Google Pub/Sub in .NET Aspire projects, including s
 
 Use `.WithConfigurationTimeout(120)` to override the default 60-second configuration deadline per emulator. Positive whole seconds up to 4,294,967 are supported. This deadline is shared across endpoint resolution and all subscription configuration; it is not restarted for each subscription. `.WithWaitTimeout(...)` controls the image separately. The UI is an optional administrative dependency; consumers should wait for the emulator itself.
 
-Subscription configuration has a shared deadline of 60 seconds by default, including emulator and consumer endpoint resolution, client creation and SDK retries. Reads retry transient SDK errors and `NotFound` while the emulator image creates the declared subscriptions, with exponential backoff, jitter and at most 30 attempts. Subscription updates retain the SDK retry policy. AppHost cancellation interrupts calls and retry waits; expiration of the shared deadline raises `TimeoutException`. Configuration start, completion and final failures are logged against the emulator resource in the Aspire dashboard. `WithWaitTimeout` continues to control only the image's initialization timeout.
+Subscription configuration has a shared deadline of 60 seconds by default, including emulator and consumer endpoint resolution, client creation and SDK retries. Reads and filtered-subscription creation retry transient SDK errors and `NotFound` while the emulator image creates the declared topics and subscriptions, with exponential backoff, jitter and at most 30 attempts. Subscription updates retain the SDK retry policy. AppHost cancellation interrupts calls and retry waits; expiration of the shared deadline raises `TimeoutException`. Configuration start, completion and final failures are logged against the emulator resource in the Aspire dashboard. `WithWaitTimeout` continues to control only the image's initialization timeout.
 
 Project configurations may be added before or after references. Provisioning reads the current configuration when the emulator is ready. Each push subscription must select its consumer through `.WithPushEndpoint(endpoint, route)`. There is no implicit destination derived from `WithReference(pubSub)`.
 
@@ -122,7 +122,10 @@ var gcpPubSub = builder.AddGcpPubSub("gcp-pubsub")
             .WithSubscription(name: "test-subscription", subscription => subscription
                 .WithPushEndpoint(endpoint: api.GetEndpoint("http"), route: "/api/pub-sub-exit")
                 .WithDeadLetter(topicName: "test-dead-letter-topic", maxDeliveryAttempts: 5)
-                .WithAckDeadline(seconds: 300))))
+                .WithAckDeadline(seconds: 300))
+            .WithSubscription(name: "filtered-subscription", subscription => subscription
+                .WithFilter(filter: "attributes.type = \"order\"")
+                .WithAckDeadline(seconds: 60))))
     .WithWaitTimeout(seconds: 5)
     .WithConfigurationTimeout(seconds: 120);
 
@@ -151,6 +154,7 @@ await builder.Build().RunAsync();
 | `WithPushEndpoint(endpoint, route)`               | Configures push delivery combining `endpoint` port and HTTP `route`. |
 | `WithDeadLetter(topicName, maxDeliveryAttempts)`  | Configures dead-letter forwarding (default attempts: `5`).          |
 | `WithAckDeadline(seconds)`                        | Sets the acknowledgment deadline in seconds (default: `300`).       |
+| `WithFilter(filter)`                              | Sets a message attribute filter expression (e.g. `attributes.type = "order"`). Filtered subscriptions are created via `CreateSubscriptionAsync` because filters are immutable after creation. |
 
 **Note:** If `DeadLetterTopic` is provided, the subscription `{DeadLetterTopic}-subscription` will be created automatically.
 

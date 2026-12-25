@@ -1,20 +1,33 @@
-﻿namespace MVFC.Aspire.Helpers.Mongo.Helpers;
+namespace MVFC.Aspire.Helpers.Mongo.Helpers;
 
 /// <summary>
-/// Provider for Replica Set initialization scripts.
+/// Provider for the Replica Set scripts that run inside the container.
 /// </summary>
 internal static class ReplicaSetScriptProvider
 {
     /// <summary>
-    /// Loads and returns the content of the Replica Set initialization script from the assembly's embedded resources.
+    /// Loads the single-member initialization script from the assembly's embedded resources.
     /// </summary>
-    public static string GetInitScript()
-    {
-        var assembly = Assembly.GetExecutingAssembly();
-        var resourceName = "MVFC.Aspire.Helpers.Mongo.Resources.init-replica-set.js";
+    public static string GetInitScript() => Load("init-replica-set.js");
 
-        using var stream = assembly.GetManifestResourceStream(resourceName);
+    /// <summary>
+    /// Loads the script that starts and supervises the configured members.
+    /// </summary>
+    public static string GetMembersScript() => Load(MongoDefaults.MEMBERS_SCRIPT_FILENAME);
+
+    /// <summary>
+    /// Loads the script that creates or adjusts the Replica Set configuration.
+    /// </summary>
+    public static string GetReconcileScript() => Load(MongoDefaults.RECONCILE_SCRIPT_FILENAME);
+
+    /// <summary>
+    /// Reads a script using LF line endings, because Bash rejects CRLF from Windows checkouts.
+    /// </summary>
+    private static string Load(string fileName)
+    {
+        using var stream = Assembly.GetExecutingAssembly()
+            .GetManifestResourceStream($"MVFC.Aspire.Helpers.Mongo.Resources.{fileName}");
         using var reader = new StreamReader(stream!);
-        return reader.ReadToEnd();
+        return reader.ReadToEnd().ReplaceLineEndings("\n");
     }
 }

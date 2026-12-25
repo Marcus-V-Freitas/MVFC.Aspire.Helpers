@@ -37,13 +37,22 @@ internal interface IPlaygroundApiClient
     [Get("/api/mongo")]
     internal Task<ApiResponse<string>> GetMongoStatusAsync();
 
+    [Get("/api/mongo/replica-set")]
+    internal Task<ApiResponse<string>> GetMongoReplicaSetAsync();
+
+    [Post("/api/mongo/documents/{id}")]
+    internal Task<ApiResponse<string>> CreateMongoDocumentAsync(string id);
+
+    [Get("/api/mongo/documents/{id}")]
+    internal Task<ApiResponse<string>> GetMongoDocumentAsync(string id);
+
     // Cloud Storage
     [Get("/api/bucket/{bucketName}")]
     internal Task<ApiResponse<string>> GetCloudStorageBucketAsync(string bucketName);
 
     // PubSub
     [Get("/api/pub-sub-enter")]
-    internal Task<ApiResponse<string>> GetPubSubEnterAsync();
+    internal Task<ApiResponse<string>> GetPubSubEnterAsync(string? type = null);
 
     // MailPit
     [Post("/api/send-email")]

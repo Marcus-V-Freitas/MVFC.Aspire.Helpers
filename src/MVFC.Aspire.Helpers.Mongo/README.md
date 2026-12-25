@@ -64,6 +64,7 @@ By using the helper with Replica Set, you can:
 
 - Adds a MongoDB container configured as a Replica Set.
 - Automatic Replica Set initialization.
+- One to seven members with failover through `WithReplicaSetMembers`.
 - Support for populating collections with sample data.
 - Extension methods to simplify AppHost configuration.
 
@@ -151,7 +152,28 @@ sequenceDiagram
 | `WithUpsertDump(databaseName, collectionName, quantity, faker)` | Appends an idempotent upsert-by-`_id` dump executed on initialization (repeated calls accumulate). |
 | `WithPrimaryHealthCheck()` | Opts into writable-primary checks with a three-second probe deadline; consumers still need `WaitFor(mongo)`. |
 | `WaitForDumps(mongo)` | Called on the consumer: waits for a writable primary and shared dump completion. |
+| `WithReplicaSetMembers(members)` | Sets the total number of members (1 to 7) with automatic failover for host clients. |
 | `WithDataVolume(volumeName)`  | Enables persistence with a Docker volume.           |
+
+## Multiple members and failover
+
+By default the Replica Set has one member. To test elections and `w: majority` writes, set the total:
+
+```csharp
+var mongo = builder.AddMongoReplicaSet("mongo", port: 27017)
+    .WithReplicaSetMembers(3)
+    .WithPrimaryHealthCheck()
+    .WithDataVolume("mongo-data");
+```
+
+- All members run in one container and use consecutive ports, here `27017` to `27019`. They must be free on the host. Prefer odd counts.
+- Projects running on the host receive every member and `replicaSet=rs0`, so they follow a new primary.
+- Containers, and AppHosts whose ports are remapped (such as `Aspire.Hosting.Testing` or `port: 0`), cannot reach the advertised `127.0.0.1` addresses. They connect directly to member 0: reads and writes work while it is primary, but there is no failover.
+- An existing volume is adjusted when the count changes, keeping the data. Reducing the count deletes the removed members' copies.
+- To stop using `WithReplicaSetMembers` with a persistent volume, first run once with `WithReplicaSetMembers(1)`; otherwise the default container cannot elect a primary.
+- `WithDockerImage` must point to an official MongoDB image, version 5 or later, that includes `bash`, `gosu`, and `mongosh`.
+
+Tested on Windows; Linux is validated by CI, and macOS has not been verified. This is for development and testing only: the members share one container, so they do not provide high availability.
 
 ## Populating sample data
 
@@ -184,7 +206,7 @@ sequenceDiagram
 
 ### Visualization and ports
 
-- **Port used:** `27017` (MongoDB default).
+- **Port used:** `27017` (MongoDB default). Additional members use the following ports.
 - **View databases:**  
   Connect via a MongoDB client (MongoDB Compass, Robo 3T, `mongosh`, etc.) using:
 
@@ -200,7 +222,7 @@ The default image is pinned to a tested SHA256 digest. Select another image/tag 
 - Aspire.Hosting 13.6.5 on .NET 9; Aspire.Hosting 17.0.2 on .NET 10/11. AppHost examples use `Aspire.Hosting.Dotnet` 17 and `AddDotnetProject`; .NET 9 AppHosts retain the `ProjectResource` model.
 - Docker running locally
 - Bogus >= 35.6.5
-- MongoDB.Driver >= 3.14.1
+- MongoDB.Driver >= 3.14.2
 
 ## License
 

@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.GcpPubSub;
+namespace MVFC.Aspire.Helpers.GcpPubSub;
 
 /// <summary>
 /// Default configuration constants for Google Pub/Sub.
@@ -30,7 +30,7 @@ internal static class PubSubDefaults
     /// <summary>
     /// Digest of the default image validated by the integration suite.
     /// </summary>
-    internal const string EMULATOR_IMAGE_SHA256 = "142fff1a0fa63e23559e86de8f39774e342c1654b533fd15532a495adabe9626";
+    internal const string EMULATOR_IMAGE_SHA256 = "dc71408b146dda02b18e08d5f4d0f1d7e9802b05c370b92a2b2c2517b547243f";
 
     /// <summary>
     /// Default Pub/Sub administration UI container image.

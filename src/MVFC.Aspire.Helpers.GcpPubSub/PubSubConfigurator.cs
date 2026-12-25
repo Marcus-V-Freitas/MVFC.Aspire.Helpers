@@ -115,21 +115,31 @@ internal static class PubSubConfigurator
     }
 
     /// <summary>
-    /// Adds a bounded startup window for subscriptions created by the emulator image.
-    /// Other read failures retain the SDK's transient-error classification; updates retain SDK defaults.
+    /// Adds a bounded startup window for topics and subscriptions created by the emulator image.
+    /// Other failures retain the SDK's transient-error classification; updates retain SDK defaults.
     /// </summary>
     internal static SubscriberServiceApiSettings CreateSubscriberSettings()
     {
         var settings = SubscriberServiceApiSettings.GetDefault();
-        var retryFilter = settings.GetSubscriptionSettings.Retry.RetryFilter;
-        settings.GetSubscriptionSettings = settings.GetSubscriptionSettings.WithRetry(
+        settings.GetSubscriptionSettings = WithStartupRetry(settings.GetSubscriptionSettings);
+        settings.CreateSubscriptionSettings = WithStartupRetry(settings.CreateSubscriptionSettings);
+        return settings;
+    }
+
+    /// <summary>
+    /// Retries while the emulator image has not created the requested resource yet.
+    /// </summary>
+    private static CallSettings WithStartupRetry(CallSettings settings)
+    {
+        var retryFilter = settings.Retry.RetryFilter;
+
+        return settings.WithRetry(
             RetrySettings.FromExponentialBackoff(
                 maxAttempts: PubSubDefaults.CONFIGURATION_MAX_ATTEMPTS,
                 initialBackoff: TimeSpan.FromMilliseconds(200),
                 maxBackoff: TimeSpan.FromSeconds(2),
                 backoffMultiplier: 1.5,
                 retryFilter: ex => ex is RpcException { StatusCode: StatusCode.NotFound } || retryFilter(ex)));
-        return settings;
     }
 
     /// <summary>
@@ -157,12 +167,49 @@ internal static class PubSubConfigurator
         CancellationToken ct)
     {
         var subscriptionName = SubscriptionName.FormatProjectSubscription(projectId, messageConfig.SubscriptionName);
+
+        if (!string.IsNullOrWhiteSpace(messageConfig.Filter))
+        {
+            var created = await TryCreateFilteredSubscriptionAsync(client, projectId, subscriptionName, messageConfig, pushEndpoint, ct).ConfigureAwait(false);
+            if (created)
+                return;
+        }
+
         var subscription = await client.GetSubscriptionAsync(subscriptionName, ct).ConfigureAwait(false);
         subscription.PushConfig = BuildPushEndpoint(messageConfig, pushEndpoint);
         subscription.AckDeadlineSeconds = messageConfig.AckDeadlineSeconds ?? PubSubDefaults.ACK_DEADLINE_SECONDS_DEFAULT;
         subscription.DeadLetterPolicy = BuildDeadLetterPolicy(projectId, messageConfig);
 
         await client.UpdateSubscriptionAsync(subscription, BuildFieldMaskUpdate(messageConfig), ct).ConfigureAwait(false);
+    }
+
+    private static async Task<bool> TryCreateFilteredSubscriptionAsync(
+        SubscriberServiceApiClient client,
+        string projectId,
+        string subscriptionName,
+        MessageConfig messageConfig,
+        string pushEndpoint,
+        CancellationToken ct)
+    {
+        var request = new Subscription
+        {
+            Name = subscriptionName,
+            Topic = TopicName.FormatProjectTopic(projectId, messageConfig.TopicName),
+            PushConfig = BuildPushEndpoint(messageConfig, pushEndpoint),
+            AckDeadlineSeconds = messageConfig.AckDeadlineSeconds ?? PubSubDefaults.ACK_DEADLINE_SECONDS_DEFAULT,
+            DeadLetterPolicy = BuildDeadLetterPolicy(projectId, messageConfig),
+            Filter = messageConfig.Filter,
+        };
+
+        try
+        {
+            await client.CreateSubscriptionAsync(request, ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.AlreadyExists)
+        {
+            return false;
+        }
     }
 
     /// <summary>

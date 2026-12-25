@@ -3,6 +3,9 @@
 ###############################################################################
 * text=auto
 
+# Bash inside containers rejects CRLF line endings.
+*.sh text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

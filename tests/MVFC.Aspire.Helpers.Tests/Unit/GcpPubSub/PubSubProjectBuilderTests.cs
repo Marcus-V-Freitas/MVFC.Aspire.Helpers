@@ -137,4 +137,23 @@ public sealed class PubSubProjectBuilderTests
         // Assert
         result.Should().Be("my-project,my-topic:my-sub");
     }
+
+    [Fact]
+    public void Build_WhenTopicsAreShared_ShouldDeclareEachTopicOnce()
+    {
+        // Arrange
+        MessageConfig[] messages =
+        [
+            new("events", "filtered") { Filter = "attributes.type = \"order\"" },
+            new("events", "first") { DeadLetterTopic = "dead" },
+            new("events", "second") { DeadLetterTopic = "dead" },
+            new("last"),
+        ];
+
+        // Act
+        var result = PubSubProjectBuilder.Build(new PubSubConfig(projectId: "my-project", messageConfigs: messages));
+
+        // Assert
+        result.Should().Be("my-project,events:first:second,dead:dead-subscription,last");
+    }
 }

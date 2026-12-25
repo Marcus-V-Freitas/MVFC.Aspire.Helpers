@@ -199,7 +199,7 @@ await builder.Build().RunAsync();
 - .NET 9, 10 ou 11
 - Aspire.Hosting 13.6.5 no .NET 9; Aspire.Hosting 17.0.2 no .NET 10/11. Exemplos de AppHost usam `Aspire.Hosting.Dotnet` 17 e `AddDotnetProject`; AppHosts .NET 9 mantêm o modelo `ProjectResource`.
 - Docker em execução
-- WireMock.Net.minimal >= 2.35.0
+- WireMock.Net.minimal >= 2.38.0
 
 ## Licença
 

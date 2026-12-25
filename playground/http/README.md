@@ -70,6 +70,7 @@ The extension works without installing the CLI. Avoid running chained requests i
 | [14-storage.http](14-storage.http) | Bucket creation, upload, metadata, prefix listing, download, overwrite, metadata update, copy, direct deletion and API download/deletion | Creates and removes only its own `httpyac-<uuid>` bucket and objects |
 | [15-apigee-quota-opcional.http](15-apigee-quota-opcional.http) | Loop: five accepted requests followed by HTTP 429 | Updates the quota counter for a unique identifier; disabled by default |
 | [16-bigtable.http](16-bigtable.http) | Readiness, Alice seed, prefix listing, creation, update, deletion and 404 | Creates and removes only its `httpyac-<uuid>` row; interruption can leave that row |
+| [20-mongo-replica-set.http](20-mongo-replica-set.http) | Three MongoDB members, one primary, majority write and read | Keeps one `httpyac-<uuid>` document |
 
 ### Apigee
 

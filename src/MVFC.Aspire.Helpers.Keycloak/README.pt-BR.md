@@ -146,6 +146,17 @@ sequenceDiagram
 | `httpPort` | int | Porta HTTP exposta para os consumidores. | `8081` |
 | `managementPort` | int | Porta de gerenciamento usada pelo health check `/health/ready`. | `9000` |
 
+### Métodos adicionais
+
+| Método | Chamado em | Descrição |
+| --- | --- | --- |
+| `WithDockerImage(image, tag)` | Recurso | Substitui a imagem do Keycloak. |
+| `WithEnabled(enabled)` | Realm, usuário | Habilita ou desabilita o realm ou usuário na importação. |
+| `WithServiceAccounts(enabled)` | Cliente | Habilita ou desabilita o fluxo client credentials. |
+| `WithRedirectUris(uris)` | Cliente | Adiciona URIs de redirecionamento válidas. |
+| `WithWebOrigins(origins)` | Cliente | Adiciona origens CORS permitidas. |
+| `WithoutAudienceMapper()` | Cliente | Desabilita o mapper automático de audience. |
+
 ## Extensões Adicionais
 
 - `.WithAdminCredentials(username, password)` – define as credenciais administrativas (padrão local: `admin`/`admin`).

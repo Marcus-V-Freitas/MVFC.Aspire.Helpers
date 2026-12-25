@@ -16,16 +16,24 @@ internal sealed class MongoPrimaryHealthCheck : IHealthCheck
     private readonly Func<CancellationToken, Task<BsonDocument>> _readHello;
 
     /// <summary>
+    /// Members that must be present before the Replica Set is considered ready.
+    /// </summary>
+    private readonly int _expectedMembers;
+
+    /// <summary>
     /// Creates a probe whose MongoDB client is initialized only after endpoint allocation.
     /// </summary>
     internal MongoPrimaryHealthCheck(
         EndpointReference endpoint,
-        Func<CancellationToken, Task<BsonDocument>>? readHello = null)
+        Func<CancellationToken, Task<BsonDocument>>? readHello = null,
+        int expectedMembers = 1)
     {
         _endpoint = endpoint;
+        _expectedMembers = expectedMembers;
         var client = new Lazy<IMongoClient>(() => new MongoClient(new MongoClientSettings
         {
-            Server = new MongoServerAddress(endpoint.Host, endpoint.Port),
+            Server = new MongoServerAddress(
+                endpoint.Host == "localhost" ? MongoDefaults.LOOPBACK_ADDRESS : endpoint.Host, endpoint.Port),
             DirectConnection = true,
             ConnectTimeout = TimeSpan.FromSeconds(2),
             ServerSelectionTimeout = TimeSpan.FromSeconds(2),
@@ -49,13 +57,22 @@ internal sealed class MongoPrimaryHealthCheck : IHealthCheck
         {
             var hello = await _readHello(cancellationToken).ConfigureAwait(false);
 
-            return hello.TryGetValue("isWritablePrimary", out var primary) && primary.IsBoolean && primary.AsBoolean
+            if (!hello.TryGetValue("isWritablePrimary", out var primary) || !primary.IsBoolean || !primary.AsBoolean)
+                return HealthCheckResult.Unhealthy("MongoDB has not elected a writable primary.");
+
+            return _expectedMembers == 1 || CountMembers(hello) == _expectedMembers
                 ? HealthCheckResult.Healthy()
-                : HealthCheckResult.Unhealthy("MongoDB has not elected a writable primary.");
+                : HealthCheckResult.Unhealthy("MongoDB members are still being configured.");
         }
         catch (Exception ex) when (ex is MongoException or TimeoutException)
         {
             return HealthCheckResult.Unhealthy("MongoDB primary is not reachable.");
         }
     }
+
+    /// <summary>
+    /// Counts the members announced by the Replica Set.
+    /// </summary>
+    private static int CountMembers(BsonDocument hello) =>
+        hello.TryGetValue("hosts", out var hosts) && hosts.IsBsonArray ? hosts.AsBsonArray.Count : 0;
 }

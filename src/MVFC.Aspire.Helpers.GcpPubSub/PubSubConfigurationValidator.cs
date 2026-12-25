@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.GcpPubSub;
+namespace MVFC.Aspire.Helpers.GcpPubSub;
 
 /// <summary>
 /// Validates static configuration before endpoint resolution or emulator RPCs.
@@ -108,6 +108,7 @@ internal static class PubSubConfigurationValidator
         Normalize(first.DeadLetterTopic) == Normalize(second.DeadLetterTopic) &&
         (string.IsNullOrWhiteSpace(first.DeadLetterTopic) || EffectiveDeliveryAttempts(first) == EffectiveDeliveryAttempts(second)) &&
         Normalize(first.PushEndpoint).TrimStart('/') == Normalize(second.PushEndpoint).TrimStart('/') &&
+        Normalize(first.Filter) == Normalize(second.Filter) &&
         (string.IsNullOrWhiteSpace(first.PushEndpoint) || SameDestination(first.PushEndpointReference!, second.PushEndpointReference!));
 
     /// <summary>

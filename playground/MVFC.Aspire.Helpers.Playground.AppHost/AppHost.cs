@@ -68,6 +68,7 @@ var cloudStorage = builder.AddCloudStorage("cloud-storage")
 
 // --- MongoDB ---
 var mongo = builder.AddMongoReplicaSet("mongo")
+                   .WithReplicaSetMembers(3)
                    .WithPrimaryHealthCheck()
                    .WithDump(databaseName: "TestDatabase", collectionName: "TestCollection", quantity: 100, faker: MongoFaker.GenerateFaker())
                    .WithDataVolume(volumeName: "mongo-data");
@@ -80,7 +81,10 @@ var pubSub = builder.AddGcpPubSub("gcp-pubsub")
                             .WithSubscription(name: "test-subscription", subscription => subscription
                                 .WithPushEndpoint(endpoint: api.GetEndpoint("http"), route: "/api/pub-sub-exit")
                                 .WithDeadLetter(topicName: "test-dead-letter-topic", maxDeliveryAttempts: 5)
-                                .WithAckDeadline(seconds: 300))))
+                                .WithAckDeadline(seconds: 300))
+                            .WithSubscription(name: "filtered-subscription", subscription => subscription
+                                .WithFilter(filter: "attributes.type = \"order\"")
+                                .WithAckDeadline(seconds: 60))))
                     .WithProject(projectId: "test-project-2", project => project
                         .WithTopic(name: "empty-topic"));
 

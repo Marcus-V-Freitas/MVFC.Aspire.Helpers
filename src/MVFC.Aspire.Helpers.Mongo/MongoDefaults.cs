@@ -43,6 +43,27 @@ internal static class MongoDefaults
     /// <summary>Argument to accept connections from any IP address.</summary>
     public const string BIND_IP_ALL_ARG = "--bind_ip_all";
 
+    /// <summary>Maximum number of members, equal to MongoDB's limit of voting members.</summary>
+    internal const int MAX_MEMBERS = 7;
+
+    /// <summary>IPv4 loopback advertised by members, avoiding hosts that resolve localhost to IPv6 first.</summary>
+    internal const string LOOPBACK_ADDRESS = "127.0.0.1";
+
+    /// <summary>Path in the container for the scripts that manage several members.</summary>
+    internal const string MEMBERS_SCRIPTS_PATH = "/mvfc-mongo";
+
+    /// <summary>Filename of the script that starts and supervises members.</summary>
+    internal const string MEMBERS_SCRIPT_FILENAME = "replica-set-members.sh";
+
+    /// <summary>Filename of the script that creates or adjusts the Replica Set.</summary>
+    internal const string RECONCILE_SCRIPT_FILENAME = "reconcile-members.js";
+
+    /// <summary>Environment variable with the member count.</summary>
+    internal const string MEMBERS_ENV_VAR = "MVFC_MONGO_MEMBERS";
+
+    /// <summary>Environment variable with the container port of member 0.</summary>
+    internal const string BASE_PORT_ENV_VAR = "MVFC_MONGO_BASE_PORT";
+
     /// <summary>Argument to configure the Replica Set name.</summary>
     public const string REPL_SET_ARG = "--replSet";
 }
