@@ -28,7 +28,7 @@ With .NET Aspire you can define containers, but you still need to:
 `MVFC.Aspire.Helpers.GcpBigQuery` provides:
 
 - `AddGcpBigQuery(...)` to start the emulator.
-- `WithBigQueryConfigs(...)` to describe projects and default datasets in code.
+- `WithProject(...)` to declare projects and optional default datasets fluently.
 - `WithDataSeed(...)` to automatically load tables and data from a local YAML file.
 - `WithReference(...)` to wire projects to the emulator and inject connection configurations automatically.
 
@@ -78,18 +78,12 @@ Commands and examples using `AddDotnetProject` target a .NET 10/11 AppHost on As
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.GcpBigQuery;
-using MVFC.Aspire.Helpers.GcpBigQuery.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var bigQueryConfig = new BigQueryConfig(
-    projectId: "test-project",
-    dataset: "test_dataset"
-);
-
 var bigQuery = builder.AddGcpBigQuery("gcp-bigquery")
-                      .WithBigQueryConfigs(bigQueryConfig)
-                      .WithDataSeed("./bigquery-data/dump.yaml");
+                      .WithProject(projectId: "test-project", dataset: "test_dataset")
+                      .WithDataSeed(yamlFilePath: "./bigquery-data/dump.yaml");
 
 builder.AddDotnetProject("api-example", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj")
        .WithReference(bigQuery)
@@ -100,7 +94,7 @@ await builder.Build().RunAsync();
 
 ## Emulated Resources Configuration
 
-### `BigQueryConfig`
+### `WithProject(projectId, dataset)`
 
 | Parameter   | Type    | Default | Description                    |
 | ----------- | ------- | ------- | ------------------------------ |
@@ -127,14 +121,14 @@ sequenceDiagram
 ## Public methods
 
 - `AddGcpBigQuery` – adds the emulator container.
-- `WithBigQueryConfigs` – configures project and dataset arguments for the container.
+- `WithProject` – adds a project and optional dataset argument to the container (repeated calls accumulate).
 - `WithDataSeed` – sets a local YAML file to be mounted and loaded as seed data by the emulator.
 - `WithDockerImage` – allows overriding the default emulator image.
 - `WithReference` – wires projects to the emulator and sets the `BIGQUERY_EMULATOR_HOST` and `BIGQUERY_EMULATOR_GRPC_HOST` environment variables automatically.
 
 ## Default image
 
-The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest. See [runtime contracts](../../docs/runtime-contracts.md) for image maintenance, readiness and emulator limitations.
+The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest.
 
 ## Requirements
 

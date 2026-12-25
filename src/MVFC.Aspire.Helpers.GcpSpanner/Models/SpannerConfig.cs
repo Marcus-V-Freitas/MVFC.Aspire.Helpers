@@ -1,9 +1,9 @@
-﻿namespace MVFC.Aspire.Helpers.GcpSpanner.Models;
+namespace MVFC.Aspire.Helpers.GcpSpanner.Models;
 
 /// <summary>
 /// Configuration for a Spanner instance + database to be provisioned in the emulator.
 /// </summary>
-public sealed record SpannerConfig(
+internal sealed record SpannerConfig(
     string ProjectId,
     string InstanceId,
     string DatabaseId,

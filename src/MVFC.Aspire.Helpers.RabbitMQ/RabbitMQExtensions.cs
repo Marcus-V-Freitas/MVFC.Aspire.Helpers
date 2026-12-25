@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.RabbitMQ;
+namespace MVFC.Aspire.Helpers.RabbitMQ;
 
 /// <summary>
 /// Provides extension methods to simplify the configuration and integration of the RabbitMQ resource
@@ -72,9 +72,32 @@ public static class RabbitMQExtensions
     }
 
     /// <summary>
+    /// Configures a single exchange to be automatically created in RabbitMQ via definitions.json.
+    /// Repeated calls accumulate exchanges in declaration order.
+    /// </summary>
+    /// <param name="builder">RabbitMQ resource builder.</param>
+    /// <param name="name">Exchange name.</param>
+    /// <param name="type">Exchange type (direct, topic, fanout, headers).</param>
+    /// <param name="durable">Whether the exchange should be durable.</param>
+    /// <param name="autoDelete">Whether the exchange should be auto-deleted when unused.</param>
+    public static IResourceBuilder<RabbitMQResource> WithExchange(
+        this IResourceBuilder<RabbitMQResource> builder,
+        string name,
+        string type = "direct",
+        bool durable = true,
+        bool autoDelete = false)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(type);
+
+        return builder.WithExchanges(new ExchangeConfig(name, type, durable, autoDelete));
+    }
+
+    /// <summary>
     /// Configures exchanges to be automatically created in RabbitMQ via definitions.json.
     /// </summary>
-    public static IResourceBuilder<RabbitMQResource> WithExchanges(
+    internal static IResourceBuilder<RabbitMQResource> WithExchanges(
         this IResourceBuilder<RabbitMQResource> builder,
         params IReadOnlyList<ExchangeConfig> exchanges)
     {
@@ -87,9 +110,39 @@ public static class RabbitMQExtensions
     }
 
     /// <summary>
+    /// Configures a single queue to be automatically created in RabbitMQ via definitions.json.
+    /// Repeated calls accumulate queues in declaration order, and multiple bindings per queue are supported.
+    /// </summary>
+    /// <param name="builder">RabbitMQ resource builder.</param>
+    /// <param name="name">Queue name.</param>
+    /// <param name="configure">Optional callback to configure bindings, durability, dead-lettering, and TTL.</param>
+    public static IResourceBuilder<RabbitMQResource> WithQueue(
+        this IResourceBuilder<RabbitMQResource> builder,
+        string name,
+        Action<RabbitMQQueueConfigBuilder>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        var queueBuilder = new RabbitMQQueueConfigBuilder(name);
+        configure?.Invoke(queueBuilder);
+        var (queue, extraBindings) = queueBuilder.Build();
+
+        builder.WithQueues(queue);
+
+        if (extraBindings.Count > 0)
+        {
+            builder.Resource.ExtraBindings ??= [];
+            builder.Resource.ExtraBindings.AddRange(extraBindings);
+        }
+
+        return builder;
+    }
+
+    /// <summary>
     /// Configures queues to be automatically created in RabbitMQ via definitions.json.
     /// </summary>
-    public static IResourceBuilder<RabbitMQResource> WithQueues(
+    internal static IResourceBuilder<RabbitMQResource> WithQueues(
         this IResourceBuilder<RabbitMQResource> builder,
         params IReadOnlyList<QueueConfig> queues)
     {

@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [15.0.0] - 2026-12-25
+
+### Added
+
+- Added fluent `With*` facade APIs across 9 helpers:
+  - **GcpPubSub:** `WithProject` with nested `PubSubProjectConfigBuilder`, `PubSubTopicConfigBuilder`, and `PubSubSubscriptionConfigBuilder`.
+  - **RabbitMQ:** `WithExchange` and `WithQueue` (`RabbitMQQueueConfigBuilder`), supporting multiple `WithBinding` calls per queue in declaration order.
+  - **Solace:** `WithQueue(name, params topics)`.
+  - **GcpBigQuery:** `WithProject(projectId, dataset)`.
+  - **GcpFirestore:** `WithProject(projectId)`.
+  - **GcpSpanner:** `WithDatabase(projectId, instanceId, databaseId, params ddlStatements)`.
+  - **GcpBigtable:** `WithInstance` with nested `BigtableInstanceConfigBuilder`, `BigtableTableConfigBuilder`, and `BigtableSeedRowBuilder` (UTF-8 and `ByteString` overloads).
+  - **Mongo:** `WithDump` and `WithUpsertDump` (accumulating).
+  - **Keycloak:** `WithRealm` with nested `KeycloakRealmBuilder`, `KeycloakClientBuilder`, and `KeycloakUserBuilder` (preserving `null` for undeclared lists).
+- Added unit equivalence and validation tests for all 9 helpers.
+
+### Changed
+
+- **Breaking:** Made legacy configuration-class types and plural extension methods `internal` so only the new fluent API is public:
+  - **GcpPubSub:** `PubSubConfig`, `MessageConfig`, `WithPubSubConfigs`.
+  - **GcpFirestore:** `FirestoreConfig`, `WithFirestoreConfigs`.
+  - **GcpBigQuery:** `BigQueryConfig`, `WithBigQueryConfigs`.
+  - **GcpSpanner:** `SpannerConfig`, `WithSpannerConfigs`.
+  - **Solace:** `SolaceQueueConfig`, `WithQueues`.
+  - **RabbitMQ:** `ExchangeConfig`, `QueueConfig`, `WithExchanges`, `WithQueues`.
+  - **Mongo:** `IMongoClassDump`, `MongoClassDump<T>`, `MongoUpsertDump<T>`, `WithDumps`.
+  - **GcpBigtable:** `BigtableConfig`, `BigtableTableConfig`, `BigtableSeed`, `BigtableSeedRow`, `BigtableSeedCell`, `WithBigtableConfigs`, `WithDataSeed`.
+  - **Keycloak:** `IKeycloakRealmSeed`, `KeycloakRoleConfig`, `KeycloakClientConfig`, `KeycloakGroupConfig`, `KeycloakUserConfig`, `WithSeeds`.
+- Migrated `MVFC.Aspire.Helpers.Playground.AppHost` to the new fluent API and removed unused legacy seed classes.
+- Updated root and per-helper `README.md` / `README.pt-BR.md` files for all 9 helpers to document only the public fluent API.
+
 ## [14.0.0] - 2026-12-25
 
 ### Added

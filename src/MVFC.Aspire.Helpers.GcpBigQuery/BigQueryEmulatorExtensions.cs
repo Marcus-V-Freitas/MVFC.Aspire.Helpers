@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.GcpBigQuery;
+namespace MVFC.Aspire.Helpers.GcpBigQuery;
 
 /// <summary>
 /// Extension methods to register the Google Cloud BigQuery emulator in Aspire.
@@ -35,12 +35,31 @@ public static class BigQueryEmulatorExtensions
     }
 
     /// <summary>
+    /// Adds a BigQuery project configuration to the emulator container arguments.
+    /// Repeated calls accumulate projects in declaration order.
+    /// </summary>
+    /// <param name="builder">The resource builder for the BigQuery emulator.</param>
+    /// <param name="projectId">GCP project ID used by BigQuery.</param>
+    /// <param name="dataset">Optional default dataset name.</param>
+    /// <returns>The resource builder for chaining.</returns>
+    public static IResourceBuilder<BigQueryEmulatorResource> WithProject(
+        this IResourceBuilder<BigQueryEmulatorResource> builder,
+        string projectId,
+        string? dataset = null)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectId);
+
+        return builder.WithBigQueryConfigs(new BigQueryConfig(projectId, dataset));
+    }
+
+    /// <summary>
     /// Adds multiple BigQuery project configurations to the emulator container arguments.
     /// </summary>
     /// <param name="builder">The resource builder for the BigQuery emulator.</param>
     /// <param name="configs">BigQuery project configurations to add.</param>
     /// <returns>The resource builder for chaining.</returns>
-    public static IResourceBuilder<BigQueryEmulatorResource> WithBigQueryConfigs(
+    internal static IResourceBuilder<BigQueryEmulatorResource> WithBigQueryConfigs(
         this IResourceBuilder<BigQueryEmulatorResource> builder,
         params BigQueryConfig[] configs)
     {

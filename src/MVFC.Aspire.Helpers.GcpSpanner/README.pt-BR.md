@@ -30,7 +30,7 @@ Com o .NET Aspire você pode definir containers, mas ainda precisa:
 O `MVFC.Aspire.Helpers.GcpSpanner` fornece:
 
 - `AddGcpSpanner(...)` para iniciar o emulador.
-- `WithSpannerConfigs(...)` para descrever instâncias, bancos de dados e executar DDLs via código.
+- `WithDatabase(...)` para declarar instâncias, bancos de dados e DDLs de forma fluente.
 - `WithReference(...)` para ligar projetos ao emulador e injetar configurações de conexão automaticamente.
 
 ## Visão Geral
@@ -79,27 +79,21 @@ Os comandos e exemplos com `AddDotnetProject` usam um AppHost .NET 10/11 com Asp
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.GcpSpanner;
-using MVFC.Aspire.Helpers.GcpSpanner.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var spannerConfig = new SpannerConfig(
-    ProjectId: "test-project",
-    InstanceId: "dev-instance",
-    DatabaseId: "dev-db",
-    DdlStatements:
-    [
-        """
-        CREATE TABLE Users (
-            UserId STRING(36) NOT NULL,
-            Name STRING(256) NOT NULL,
-            CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp=true)
-        ) PRIMARY KEY (UserId)
-        """
-    ]);
-
 var spanner = builder.AddGcpSpanner("gcp-spanner")
-                     .WithSpannerConfigs(spannerConfig)
+                     .WithDatabase(
+                         projectId: "test-project",
+                         instanceId: "dev-instance",
+                         databaseId: "dev-db",
+                         """
+                         CREATE TABLE Users (
+                             UserId STRING(36) NOT NULL,
+                             Name STRING(256) NOT NULL,
+                             CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp=true)
+                         ) PRIMARY KEY (UserId)
+                         """)
                      .WithWaitTimeout(30);
 
 builder.AddDotnetProject("api-example", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj")
@@ -111,14 +105,14 @@ await builder.Build().RunAsync();
 
 ## Configuração de Recursos Emulados
 
-### `SpannerConfig`
+### `WithDatabase(projectId, instanceId, databaseId, params ddlStatements)`
 
-| Parâmetro       | Tipo                     | Padrão | Descrição                                     |
-| --------------- | ------------------------ | ------ | --------------------------------------------- |
-| `ProjectId`     | string                   | —      | ID do projeto GCP.                            |
-| `InstanceId`    | string                   | —      | ID da instância.                              |
-| `DatabaseId`    | string                   | —      | ID do banco de dados.                         |
-| `DdlStatements` | `IReadOnlyList<string>?` | `null` | Instruções DDL a executar após criação do DB. |
+| Parâmetro       | Tipo       | Padrão | Descrição                                     |
+| --------------- | ---------- | ------ | --------------------------------------------- |
+| `projectId`     | string     | —      | ID do projeto GCP.                            |
+| `instanceId`    | string     | —      | ID da instância.                              |
+| `databaseId`    | string     | —      | ID do banco de dados.                         |
+| `ddlStatements` | `string[]` | `[]`   | Instruções DDL a executar após criação do DB. |
 
 ## Portas
 
@@ -145,13 +139,13 @@ sequenceDiagram
 ## Métodos Públicos
 
 - `AddGcpSpanner` – adiciona o container do emulador.
-- `WithSpannerConfigs` – configura instâncias, bancos de dados e scripts DDL.
+- `WithDatabase` – declara uma instância, banco de dados e instruções DDL opcionais (chamadas repetidas acumulam).
 - `WithWaitTimeout` – define o prazo compartilhado de resolução do endpoint e provisionamento.
 - `WithReference` – liga projetos ao emulador e configura a variável de ambiente `SPANNER_EMULATOR_HOST` automaticamente.
 
 ## Imagem padrão
 
-A imagem padrão é fixada por digest SHA256 testado. Para selecionar outra imagem/tag, use `WithDockerImage(image, tag)` ou os métodos de imagem do Aspire; a sobrescrita remove o digest anterior. Consulte os [contratos de execução](../../docs/runtime-contracts.pt-BR.md) para política de atualização, prontidão e limites dos emuladores.
+A imagem padrão é fixada por digest SHA256 testado. Para selecionar outra imagem/tag, use `WithDockerImage(image, tag)` ou os métodos de imagem do Aspire; a sobrescrita remove o digest anterior.
 
 ## Requisitos
 

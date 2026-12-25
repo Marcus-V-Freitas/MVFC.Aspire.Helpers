@@ -30,7 +30,7 @@ With .NET Aspire you can define containers, but you still need to:
 `MVFC.Aspire.Helpers.GcpSpanner` provides:
 
 - `AddGcpSpanner(...)` to start the emulator.
-- `WithSpannerConfigs(...)` to describe instances, databases, and execute DDLs in code.
+- `WithDatabase(...)` to declare instances, databases, and DDL statements fluently.
 - `WithReference(...)` to wire projects to the emulator and inject connection configurations automatically.
 
 ## Overview
@@ -79,27 +79,21 @@ Commands and examples using `AddDotnetProject` target a .NET 10/11 AppHost on As
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.GcpSpanner;
-using MVFC.Aspire.Helpers.GcpSpanner.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var spannerConfig = new SpannerConfig(
-    ProjectId: "test-project",
-    InstanceId: "dev-instance",
-    DatabaseId: "dev-db",
-    DdlStatements:
-    [
-        """
-        CREATE TABLE Users (
-            UserId STRING(36) NOT NULL,
-            Name STRING(256) NOT NULL,
-            CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp=true)
-        ) PRIMARY KEY (UserId)
-        """
-    ]);
-
 var spanner = builder.AddGcpSpanner("gcp-spanner")
-                     .WithSpannerConfigs(spannerConfig)
+                     .WithDatabase(
+                         projectId: "test-project",
+                         instanceId: "dev-instance",
+                         databaseId: "dev-db",
+                         """
+                         CREATE TABLE Users (
+                             UserId STRING(36) NOT NULL,
+                             Name STRING(256) NOT NULL,
+                             CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp=true)
+                         ) PRIMARY KEY (UserId)
+                         """)
                      .WithWaitTimeout(30);
 
 builder.AddDotnetProject("api-example", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj")
@@ -111,14 +105,14 @@ await builder.Build().RunAsync();
 
 ## Emulated Resources Configuration
 
-### `SpannerConfig`
+### `WithDatabase(projectId, instanceId, databaseId, params ddlStatements)`
 
-| Parameter       | Type                     | Default | Description                                    |
-| --------------- | ------------------------ | ------- | ---------------------------------------------- |
-| `ProjectId`     | string                   | —       | GCP project ID.                                |
-| `InstanceId`    | string                   | —       | Instance ID.                                   |
-| `DatabaseId`    | string                   | —       | Database ID.                                   |
-| `DdlStatements` | `IReadOnlyList<string>?` | `null`  | Check DDL statements to run after DB creation. |
+| Parameter       | Type       | Default | Description                                    |
+| --------------- | ---------- | ------- | ---------------------------------------------- |
+| `projectId`     | string     | —       | GCP project ID.                                |
+| `instanceId`    | string     | —       | Instance ID.                                   |
+| `databaseId`    | string     | —       | Database ID.                                   |
+| `ddlStatements` | `string[]` | `[]`    | DDL statements to execute after DB creation.   |
 
 ## Ports
 
@@ -145,13 +139,13 @@ sequenceDiagram
 ## Public methods
 
 - `AddGcpSpanner` – adds the emulator container.
-- `WithSpannerConfigs` – configures instances, databases, and DDL scripts.
+- `WithDatabase` – declares an instance, database, and optional DDL statements (repeated calls accumulate).
 - `WithWaitTimeout` – sets the shared endpoint resolution and provisioning deadline.
 - `WithReference` – wires projects to the emulator and sets the `SPANNER_EMULATOR_HOST` environment variable automatically.
 
 ## Default image
 
-The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest. See [runtime contracts](../../docs/runtime-contracts.md) for image maintenance, readiness and emulator limitations.
+The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest.
 
 ## Requirements
 

@@ -2,81 +2,65 @@ var builder = DistributedApplication.CreateBuilder(args);
 var api = builder.AddDotnetProject("api-exemplo", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj")
                  .WithHttpHealthCheck("/health/ready");
 
-// --- GCP Spanner Configs ---
-var spannerConfig = new SpannerConfig(
-    ProjectId: "test-project",
-    InstanceId: "dev-instance",
-    DatabaseId: "dev-db",
-    DdlStatements:
-    [
-        """
-        CREATE TABLE Users (
-            UserId STRING(36) NOT NULL,
-            Name STRING(256) NOT NULL,
-            CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp=true)
-        ) PRIMARY KEY (UserId)
-        """,
-    ]);
-
-// --- GCP Pub/Sub Configs ---
-var messageConfig = new MessageConfig(
-                            TopicName: "test-topic",
-                            SubscriptionName: "test-subscription",
-                            PushEndpoint: "/api/pub-sub-exit") {
-    PushEndpointReference = api.GetEndpoint("http"),
-    DeadLetterTopic = "test-dead-letter-topic",
-    MaxDeliveryAttempts = 5,
-    AckDeadlineSeconds = 300,
-};
-
-var emptyMessageConfig = new MessageConfig("empty-topic")
-{
-    DeadLetterTopic = null,
-};
-
-var pubSubConfig1 = new PubSubConfig(projectId: "test-project", messageConfig: messageConfig);
-var pubSubConfig2 = new PubSubConfig(projectId: "test-project-2", messageConfig: emptyMessageConfig);
-
-// --- MongoDB Dumps ---
-var dumps = new MongoClassDump<TestDatabase>(
-    DatabaseName: "TestDatabase",
-    CollectionName: "TestCollection",
-    Quantity: 100,
-    Faker: MongoFaker.GenerateFaker());
-
 // --- Apigee Workspace ---
 var apigeeWorkspace = Path.Combine(Directory.GetCurrentDirectory(), "apigee-workspace");
 
 // --- GCP Firestore ---
 var firestore = builder.AddGcpFirestore("firestore")
-                       .WithFirestoreConfigs(new FirestoreConfig("my-gcp-project-id"));
+                       .WithProject(projectId: "my-gcp-project-id");
 
 // --- GCP BigQuery ---
 var bigQuery = builder.AddGcpBigQuery("bigquery")
-                      .WithBigQueryConfigs(new BigQueryConfig("test-project", "test_dataset"))
-                      .WithDataSeed("./bigquery-data/dump.yaml");
+                      .WithProject(projectId: "test-project", dataset: "test_dataset")
+                      .WithDataSeed(yamlFilePath: "./bigquery-data/dump.yaml");
 
 // --- GCP Bigtable ---
 var bigtable = builder.AddGcpBigtable("bigtable")
-                      .WithBigtableConfigs(new BigtableConfig("test-project", "dev-instance",
-                          new BigtableTableConfig("users", "profile")))
-                      .WithDataSeed(new BigtableSeed("test-project", "dev-instance", "users",
-                          new BigtableSeedRow(ByteString.CopyFromUtf8("seed-alice"),
-                              new BigtableSeedCell("profile", ByteString.CopyFromUtf8("name"), ByteString.CopyFromUtf8("Alice"))),
-                          new BigtableSeedRow(ByteString.CopyFromUtf8("seed-bob"),
-                              new BigtableSeedCell("profile", ByteString.CopyFromUtf8("name"), ByteString.CopyFromUtf8("Bob")))));
+                      .WithInstance(projectId: "test-project", instanceId: "dev-instance", instance => instance
+                          .WithTable(tableId: "users", table => table
+                              .WithColumnFamily(name: "profile")
+                              .WithSeedRow(key: "seed-alice", row => row.WithCell(family: "profile", qualifier: "name", value: "Alice"))
+                              .WithSeedRow(key: "seed-bob", row => row.WithCell(family: "profile", qualifier: "name", value: "Bob"))));
 
 // --- GCP Spanner ---
 var spanner = builder.AddGcpSpanner("gcp-spanner")
-                     .WithSpannerConfigs(spannerConfig)
-                     .WithWaitTimeout(30);
+                     .WithDatabase(
+                         projectId: "test-project",
+                         instanceId: "dev-instance",
+                         databaseId: "dev-db",
+                         ddlStatements:
+                         """
+                         CREATE TABLE Users (
+                             UserId STRING(36) NOT NULL,
+                             Name STRING(256) NOT NULL,
+                             CreatedAt TIMESTAMP NOT NULL OPTIONS (allow_commit_timestamp=true)
+                         ) PRIMARY KEY (UserId)
+                         """)
+                     .WithWaitTimeout(seconds: 30);
 
 // --- Keycloak ---
 var keycloak = builder.AddKeycloak("keycloak")
-                      .WithAdminCredentials("admin", "Admin@123")
-                      .WithSeeds(new MyAppRealm(), new EmptyRealmSeed())
-                      .WithImportStrategy(KeycloakImportStrategy.OverwriteExisting)
-                      .WithDataVolume("key-cloak-data");
+                      .WithAdminCredentials(username: "admin", password: "Admin@123")
+                      .WithRealm(realmName: "my-app", realm => realm
+                          .WithRole(name: "admin", description: "Acesso total")
+                          .WithRole(name: "user", description: "Acesso básico")
+                          .WithClient(clientId: "my-api", client => client
+                              .WithSecret(secret: "api-secret-1234")
+                              .WithServiceAccounts(enabled: true)
+                              .WithDirectAccessGrants(enabled: true))
+                          .WithGroup(name: "Admins", realmRoles: "admin")
+                          .WithGroup(name: "Users", realmRoles: "user")
+                          .WithUser(username: "marcus.admin", email: "marcus@myapp.com", user => user
+                              .WithName(firstName: "Marcus", lastName: "Admin")
+                              .WithTemporaryPassword(password: "Admin@123")
+                              .WithRealmRoles(roles: "admin"))
+                          .WithUser(username: "john.user", email: "john@myapp.com", user => user
+                              .WithName(firstName: "John", lastName: "User")
+                              .WithTemporaryPassword(password: "User@123")
+                              .WithRealmRoles(roles: "user")))
+                      .WithRealm(realmName: "empty-realm")
+                      .WithImportStrategy(strategy: KeycloakImportStrategy.OverwriteExisting)
+                      .WithDataVolume(volumeName: "key-cloak-data");
 
 // --- Cloud Storage ---
 var cloudStorage = builder.AddCloudStorage("cloud-storage")
@@ -85,13 +69,20 @@ var cloudStorage = builder.AddCloudStorage("cloud-storage")
 // --- MongoDB ---
 var mongo = builder.AddMongoReplicaSet("mongo")
                    .WithPrimaryHealthCheck()
-                   .WithDumps(dumps)
-                   .WithDataVolume("mongo-data");
+                   .WithDump(databaseName: "TestDatabase", collectionName: "TestCollection", quantity: 100, faker: MongoFaker.GenerateFaker())
+                   .WithDataVolume(volumeName: "mongo-data");
 
 // --- GCP Pub/Sub ---
 var pubSub = builder.AddGcpPubSub("gcp-pubsub")
-                    .WithWaitTimeout(15)
-                    .WithPubSubConfigs(pubSubConfig1, pubSubConfig2);
+                    .WithWaitTimeout(seconds: 15)
+                    .WithProject(projectId: "test-project", project => project
+                        .WithTopic(name: "test-topic", topic => topic
+                            .WithSubscription(name: "test-subscription", subscription => subscription
+                                .WithPushEndpoint(endpoint: api.GetEndpoint("http"), route: "/api/pub-sub-exit")
+                                .WithDeadLetter(topicName: "test-dead-letter-topic", maxDeliveryAttempts: 5)
+                                .WithAckDeadline(seconds: 300))))
+                    .WithProject(projectId: "test-project-2", project => project
+                        .WithTopic(name: "empty-topic"));
 
 var pubSubUI = builder.AddGcpPubSubUI("gcp-pubsub-ui")
                       .WithReference(pubSub);
@@ -106,15 +97,18 @@ var mailpit = builder.AddMailpit("mailpit")
 
 // --- RabbitMQ ---
 var rabbitMQ = builder.AddRabbitMQ("rabbitmq")
-                      .WithCredentials("teste", "teste")
-                      .WithExchanges(
-                          new ExchangeConfig("test-exchange", "topic"),
-                          new ExchangeConfig("dead-letter", "fanout"))
-                      .WithQueues(
-                          new QueueConfig(Name: "test-queue", ExchangeName: "test-exchange", RoutingKey: "test.*", DeadLetterExchange: "dead-letter", MessageTTL: 100),
-                          new QueueConfig(Name: "empty-queue", ExchangeName: "test-exchange", RoutingKey: "empty.*"),
-                          new QueueConfig(Name: "dlq", ExchangeName: "dead-letter"))
-                      .WithDataVolume("rabbit-mq");
+                      .WithCredentials(username: "teste", password: "teste")
+                      .WithExchange(name: "test-exchange", type: "topic")
+                      .WithExchange(name: "dead-letter", type: "fanout")
+                      .WithQueue(name: "test-queue", queue => queue
+                          .WithBinding(exchangeName: "test-exchange", routingKey: "test.*")
+                          .WithDeadLetter(exchangeName: "dead-letter")
+                          .WithMessageTtl(milliseconds: 100))
+                      .WithQueue(name: "empty-queue", queue => queue
+                          .WithBinding(exchangeName: "test-exchange", routingKey: "empty.*"))
+                      .WithQueue(name: "dlq", queue => queue
+                          .WithBinding(exchangeName: "dead-letter"))
+                      .WithDataVolume(volumeName: "rabbit-mq");
 
 // --- Redis ---
 var redis = builder.AddRedis("redis")
@@ -128,15 +122,15 @@ var gotenberg = builder.AddGotenberg("gotenberg", port: 3000);
 
 // --- HashiCorp Vault ---
 var vault = builder.AddVault("vault")
-                   .WithSecret("orders/api", new { ApiKey = "dev-key" })
-                   .WithPolicy("orders-read", """path "secret/data/orders/*" { capabilities = ["read"] }""")
-                   .WithAppRole("orders-api", "orders-read");
+                   .WithSecret(path: "orders/api", data: new { ApiKey = "dev-key" })
+                   .WithPolicy(name: "orders-read", hcl: """path "secret/data/orders/*" { capabilities = ["read"] }""")
+                   .WithAppRole(name: "orders-api", policies: "orders-read");
 
 // --- Solace ---
 var solace = builder.AddSolace("solace")
-                    .WithCredentials("admin")
-                    .WithQueues(new SolaceQueueConfig("orders-in", "orders/>"))
-                    .WithDataVolume("solace-data");
+                    .WithCredentials(password: "admin")
+                    .WithQueue(name: "orders-in", topics: "orders/>")
+                    .WithDataVolume(volumeName: "solace-data");
 
 // Referenciar recursos no projeto
 api.WithReference(cloudStorage)

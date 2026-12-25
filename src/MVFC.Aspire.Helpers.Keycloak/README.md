@@ -16,7 +16,7 @@ With it, you can not only initialize an official Keycloak container but also inj
 
 ## Motivation
 
-Calling `WithSeeds` more than once replaces the configured seed list. Calling it with an empty list clears prior seeds.
+Calling `WithRealm` more than once accumulates realms in declaration order.
 
 Keycloak is powerful, but local setup is often painful:
 
@@ -33,7 +33,7 @@ With .NET Aspire you can define a Keycloak container, but you still need to:
 `MVFC.Aspire.Helpers.Keycloak` turns this into a small, opinionated API:
 
 - `AddKeycloak(...)` runs Keycloak with sensible defaults for dev.
-- `WithAdminCredentials(...)`, `WithDataVolume(...)` and `WithSeeds(...)` centralize Keycloak‑specific concerns.
+- `WithAdminCredentials(...)`, `WithDataVolume(...)` and `WithRealm(...)` centralize Keycloak‑specific concerns.
 - `project.WithReference(keycloak, ...)` wires your projects to Keycloak with the correct dependencies and configuration.
 
 ## Features and Capabilities
@@ -61,32 +61,28 @@ Commands and examples using `AddDotnetProject` target a .NET 10/11 AppHost on As
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.Keycloak;
-using MVFC.Aspire.Helpers.Keycloak.Configs;
-using MVFC.Aspire.Helpers.Keycloak.Seeds;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 // Adding a basic Keycloak container
 var keycloak = builder.AddKeycloak("keycloak", httpPort: 8081)
-    .WithAdminCredentials("admin", "admin")
-    .WithSeeds(new MyAppRealm());
+    .WithAdminCredentials(username: "admin", password: "admin")
+    .WithRealm(realmName: "my-app-realm", realm => realm
+        .WithRole(name: "admin", description: "Full access")
+        .WithClient(clientId: "my-api", client => client
+            .WithSecret(secret: "api-secret-1234")
+            .WithDirectAccessGrants(enabled: true))
+        .WithGroup(name: "Admins", realmRoles: "admin")
+        .WithUser(username: "marcus.admin", email: "marcus@myapp.com", user => user
+            .WithName(firstName: "Marcus", lastName: "Admin")
+            .WithTemporaryPassword(password: "Admin@123")
+            .WithRealmRoles(roles: "admin")));
 
 var api = builder.AddDotnetProject("api", "../My_Api/My_Api.csproj")
     .WithReference(keycloak, realmName: "my-app-realm", clientId: "my-api", clientSecret: "api-secret-1234")
     .WaitFor(keycloak);
 
 await builder.Build().RunAsync();
-
-internal sealed class MyAppRealm : IKeycloakRealmSeed
-{
-    public string RealmName => "my-app-realm";
-
-    public IReadOnlyList<KeycloakClientConfig> Clients =>
-    [
-        new(ClientId: "my-api", ClientSecret: "api-secret-1234",
-            DirectAccessGrantsEnabled: true, AddAudienceMapper: true),
-    ];
-}
 ```
 
 ## Using the injected configuration in the API
@@ -133,7 +129,7 @@ sequenceDiagram
     participant Container as Keycloak Container
     participant App as Consumer
 
-    Aspire->>Aspire: BeforeStartEvent generates realm JSON files from IKeycloakRealmSeed
+    Aspire->>Aspire: BeforeStartEvent generates realm JSON files from WithRealm declarations
     Aspire->>Container: Start Keycloak with import files and --import-realm
     Container->>Container: Import configured realms, clients, users and roles
     Aspire->>Container: Probe management endpoint /health/ready
@@ -152,7 +148,7 @@ sequenceDiagram
 ## Additional extensions
 
 - `.WithAdminCredentials(username, password)` – sets administrator credentials (local default: `admin`/`admin`).
-- `.WithSeeds(seeds)` – accepts `IKeycloakRealmSeed` implementations, generates JSON files before startup and enables `--import-realm`.
+- `.WithRealm(realmName, configure)` – fluently declares a realm with roles, clients, groups, and users, generates JSON files before startup and enables `--import-realm` (repeated calls accumulate).
 - `.WithImportStrategy(strategy)` – selects the realm import strategy.
 - `.WithDataVolume(volumeName)` – persists data in a named Docker volume.
 

@@ -1,10 +1,10 @@
-﻿namespace MVFC.Aspire.Helpers.GcpPubSub.Models;
+namespace MVFC.Aspire.Helpers.GcpPubSub.Models;
 
 /// <summary>
 /// Represents the Pub/Sub configuration for a project, including the project ID, message configurations (topics and subscriptions),
 /// and a legacy startup delay value that is not used during initialization.
 /// </summary>
-public sealed record class PubSubConfig
+internal sealed record class PubSubConfig
 {
     /// <summary>
     /// Initializes a new instance of <see cref="PubSubConfig"/> with a single <see cref="MessageConfig"/>.

@@ -1,5 +1,3 @@
-using System.Net.Http;
-
 namespace MVFC.Aspire.Helpers.Tests.Unit.Solace;
 
 public sealed class SolaceTests

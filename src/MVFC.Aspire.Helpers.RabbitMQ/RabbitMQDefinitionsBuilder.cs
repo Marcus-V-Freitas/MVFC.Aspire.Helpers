@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.RabbitMQ;
+namespace MVFC.Aspire.Helpers.RabbitMQ;
 
 /// <summary>
 /// Responsible for building the RabbitMQ definitions.json file
@@ -18,7 +18,7 @@ internal static class RabbitMQDefinitionsBuilder
     internal static RabbitMQDefinitions Build(RabbitMQResource resource)
     {
         var exchanges = BuildExchanges(resource.Exchanges);
-        var (queues, bindings) = BuildQueuesAndBindings(resource.Queues);
+        var (queues, bindings) = BuildQueuesAndBindings(resource.Queues, resource.ExtraBindings);
 
         return new RabbitMQDefinitions(
             Users:
@@ -71,7 +71,8 @@ internal static class RabbitMQDefinitionsBuilder
     /// Returns a tuple with empty lists if no configurations exist.
     /// </summary>
     private static (List<RabbitMQQueue> Queues, List<RabbitMQBinding> Bindings) BuildQueuesAndBindings(
-        List<QueueConfig>? queueConfigs)
+        List<QueueConfig>? queueConfigs,
+        List<RabbitMQBinding>? extraBindings)
     {
         if (queueConfigs is null or { Count: 0 })
             return ([], []);
@@ -92,6 +93,15 @@ internal static class RabbitMQDefinitionsBuilder
             var binding = BuildQueueBinding(queue);
             if (binding is not null)
                 bindings.Add(binding);
+
+            if (extraBindings is not null)
+            {
+                foreach (var extra in extraBindings)
+                {
+                    if (extra.Destination == queue.Name)
+                        bindings.Add(extra);
+                }
+            }
         }
 
         return (queues, bindings);

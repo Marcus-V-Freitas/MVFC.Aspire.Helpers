@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.GcpFirestore;
+namespace MVFC.Aspire.Helpers.GcpFirestore;
 
 /// <summary>
 /// Extension methods to register the Google Cloud Firestore emulator in Aspire.
@@ -33,12 +33,29 @@ public static class FirestoreEmulatorExtensions
     }
 
     /// <summary>
+    /// Adds a Firestore project configuration to the emulator.
+    /// Repeated calls accumulate projects in declaration order.
+    /// </summary>
+    /// <param name="builder">The resource builder for the Firestore emulator.</param>
+    /// <param name="projectId">GCP project ID used by Firestore.</param>
+    /// <returns>The resource builder for chaining.</returns>
+    public static IResourceBuilder<FirestoreEmulatorResource> WithProject(
+        this IResourceBuilder<FirestoreEmulatorResource> builder,
+        string projectId)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectId);
+
+        return builder.WithFirestoreConfigs(new FirestoreConfig(projectId));
+    }
+
+    /// <summary>
     /// Adds multiple Firestore project configurations to the emulator.
     /// </summary>
     /// <param name="builder">The resource builder for the Firestore emulator.</param>
     /// <param name="configs">Firestore project configurations to add.</param>
     /// <returns>The resource builder for chaining.</returns>
-    public static IResourceBuilder<FirestoreEmulatorResource> WithFirestoreConfigs(
+    internal static IResourceBuilder<FirestoreEmulatorResource> WithFirestoreConfigs(
         this IResourceBuilder<FirestoreEmulatorResource> builder,
         params FirestoreConfig[] configs)
     {

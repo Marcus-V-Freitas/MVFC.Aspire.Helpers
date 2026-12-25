@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.GcpPubSub;
+namespace MVFC.Aspire.Helpers.GcpPubSub;
 
 /// <summary>
 /// Provides extension methods to configure, initialize, and integrate the Google Pub/Sub emulator
@@ -61,9 +61,29 @@ public static class PubSubEmulatorExtensions
     }
 
     /// <summary>
+    /// Adds a Pub/Sub project configuration using a fluent builder callback.
+    /// Repeated calls accumulate projects in declaration order.
+    /// </summary>
+    /// <param name="builder">The Pub/Sub emulator resource builder.</param>
+    /// <param name="projectId">GCP project ID used by Pub/Sub.</param>
+    /// <param name="configure">Optional callback to declare topics and subscriptions.</param>
+    public static IResourceBuilder<PubSubEmulatorResource> WithProject(
+        this IResourceBuilder<PubSubEmulatorResource> builder,
+        string projectId,
+        Action<PubSubProjectConfigBuilder>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectId);
+
+        var projectBuilder = new PubSubProjectConfigBuilder(projectId);
+        configure?.Invoke(projectBuilder);
+        return builder.WithPubSubConfigs(projectBuilder.Build());
+    }
+
+    /// <summary>
     /// Adds multiple Pub/Sub project configurations to the emulator.
     /// </summary>
-    public static IResourceBuilder<PubSubEmulatorResource> WithPubSubConfigs(
+    internal static IResourceBuilder<PubSubEmulatorResource> WithPubSubConfigs(
         this IResourceBuilder<PubSubEmulatorResource> builder,
         params PubSubConfig[] configs)
     {

@@ -23,7 +23,7 @@ Subir o Solace Event Broker localmente normalmente exige:
 O `MVFC.Aspire.Helpers.Solace` empacota esse fluxo em uma API fluente:
 
 - `AddSolace(...)` configura o broker com memória compartilhada, limite de arquivos e health check.
-- `WithQueues(...)` declara filas duráveis e assinaturas de tópicos provisionadas automaticamente via SEMP v2.
+- `WithQueue(...)` declara filas duráveis e assinaturas de tópicos provisionadas automaticamente via SEMP v2.
 - `WithCredentials(...)` define a senha do usuário administrativo `admin`.
 - `project.WithReference(solace)` injeta o endereço SMF (`tcp://host:port`).
 
@@ -58,9 +58,9 @@ using MVFC.Aspire.Helpers.Solace;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var solace = builder.AddSolace("solace")
-    .WithCredentials("admin")
-    .WithQueues(new SolaceQueueConfig("orders-in", "orders/>"))
-    .WithDataVolume("solace-data");
+    .WithCredentials(password: "admin")
+    .WithQueue(name: "orders-in", topics: "orders/>")
+    .WithDataVolume(volumeName: "solace-data");
 
 builder.AddDotnetProject("api", "../MyApi/MyApi.csproj")
     .WithReference(solace)
@@ -117,16 +117,9 @@ sequenceDiagram
 | Método | Descrição |
 | --- | --- |
 | `WithCredentials(password)` | Define a senha do usuário administrativo `admin`. |
-| `WithQueues(queues...)` | Declara filas duráveis e assinaturas de tópicos na VPN `default`. |
+| `WithQueue(name, topics...)` | Declara uma fila durável e suas assinaturas de tópicos (aceita wildcards como `orders/>`) na VPN `default`. |
 | `WithDataVolume(volumeName)` | Persiste configuração e mensagens em `/var/lib/solace`. |
 | `WithReference(solace)` | Injeta `ConnectionStrings:<name>` contendo `tcp://<host>:<port>`. |
-
-## `SolaceQueueConfig`
-
-| Parâmetro | Tipo | Descrição |
-| --- | --- | --- |
-| `Name` | `string` | Nome da fila criada na VPN `default`. |
-| `Topics` | `IReadOnlyList<string>` | Assinaturas de tópicos (aceita wildcards como `orders/>`). |
 
 ## Formato da connection string
 

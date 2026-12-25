@@ -29,7 +29,7 @@ Com o .NET Aspire você pode subir o container do RabbitMQ, mas ainda precisa:
 O `MVFC.Aspire.Helpers.RabbitMQ` empacota tudo em uma API fluente:
 
 - `AddRabbitMQ(...)` para provisionar o RabbitMQ no Aspire.
-- `WithExchanges(...)` e `WithQueues(...)` para declarar a topologia a partir do código.
+- `WithExchange(...)` e `WithQueue(...)` para declarar a topologia de forma fluente (incluindo múltiplos bindings por fila).
 - `WithDataVolume(...)` e `WithCredentials(...)` para persistência e segurança.
 - `project.WithReference(rabbitMQ)` para ligar os serviços ao broker.
 
@@ -44,7 +44,7 @@ O MVFC.Aspire.Helpers.RabbitMQ é uma biblioteca de extensão para o .NET Aspire
 ## Funcionalidades
 
 - Adiciona um container RabbitMQ configurado.
-- Suporte a exchanges e queues customizadas via `ExchangeConfig`/`QueueConfig`.
+- Suporte a exchanges e queues customizadas via `WithExchange`/`WithQueue` (múltiplos bindings por fila suportados).
 - Suporte a dead letter exchanges (DLX).
 - Suporte a TTL de mensagens por fila.
 - Suporte a persistência de dados via volume Docker.
@@ -69,22 +69,22 @@ Os comandos e exemplos com `AddDotnetProject` usam um AppHost .NET 10/11 com Asp
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.RabbitMQ;
-using MVFC.Aspire.Helpers.RabbitMQ.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 var rabbitMQ = builder.AddRabbitMQ("rabbitmq")
     .WithCredentials(username: "admin", password: "password")
-    .WithExchanges([
-        new ExchangeConfig("test-exchange", "topic"),
-        new ExchangeConfig("dead-letter", "fanout")
-    ])
-    .WithQueues([
-        new QueueConfig("test-queue", ExchangeName: "test-exchange", RoutingKey: "test.*", DeadLetterExchange: "dead-letter"),
-        new QueueConfig("empty-queue", ExchangeName: "test-exchange", RoutingKey: "empty.*"),
-        new QueueConfig("dlq", ExchangeName: "dead-letter")
-    ])
-    .WithDataVolume("rabbit-mq");
+    .WithExchange(name: "test-exchange", type: "topic")
+    .WithExchange(name: "dead-letter", type: "fanout")
+    .WithQueue(name: "test-queue", queue => queue
+        .WithBinding(exchangeName: "test-exchange", routingKey: "test.*")
+        .WithDeadLetter(exchangeName: "dead-letter")
+        .WithMessageTtl(milliseconds: 100))
+    .WithQueue(name: "empty-queue", queue => queue
+        .WithBinding(exchangeName: "test-exchange", routingKey: "empty.*"))
+    .WithQueue(name: "dlq", queue => queue
+        .WithBinding(exchangeName: "dead-letter"))
+    .WithDataVolume(volumeName: "rabbit-mq");
 
 builder.AddDotnetProject("api-exemplo", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj")
        .WithReference(rabbitMQ)
@@ -120,32 +120,30 @@ sequenceDiagram
 | ------------------------------------- | ---------------------------------------- |
 | `WithDockerImage(image, tag)`         | Substitui a imagem Docker utilizada.     |
 | `WithCredentials(username, password)` | Define usuário e senha.                  |
-| `WithExchanges(exchanges)`            | Configura exchanges a serem criadas.     |
-| `WithQueues(queues)`                  | Configura queues a serem criadas.        |
+| `WithExchange(name, type, durable, autoDelete)` | Declara um exchange a ser criado (chamadas repetidas acumulam). |
+| `WithQueue(name, configure)`          | Declara uma fila com configuração fluente (chamadas repetidas acumulam). |
 | `WithDataVolume(volumeName)`          | Habilita persistência com volume Docker. |
 
 ## Configuração de Exchanges e Queues
 
-### `ExchangeConfig`
+### Parâmetros de `WithExchange`
 
 | Parâmetro    | Tipo   | Padrão     | Descrição                                     |
 | ------------ | ------ | ---------- | --------------------------------------------- |
-| `Name`       | string | —          | Nome do exchange.                             |
-| `Type`       | string | `"direct"` | Tipo: `direct`, `topic`, `fanout`, `headers`. |
-| `Durable`    | bool   | `true`     | Durável entre reinicializações.               |
-| `AutoDelete` | bool   | `false`    | Auto deletar quando não utilizado.            |
+| `name`       | string | —          | Nome do exchange.                             |
+| `type`       | string | `"direct"` | Tipo: `direct`, `topic`, `fanout`, `headers`. |
+| `durable`    | bool   | `true`     | Durável entre reinicializações.               |
+| `autoDelete` | bool   | `false`    | Auto deletar quando não utilizado.            |
 
-### `QueueConfig`
+### Métodos de `RabbitMQQueueConfigBuilder`
 
-| Parâmetro            | Tipo    | Padrão  | Descrição                                       |
-| -------------------- | ------- | ------- | ----------------------------------------------- |
-| `Name`               | string  | —       | Nome da queue.                                  |
-| `ExchangeName`       | string? | `null`  | Exchange ao qual a queue será vinculada.        |
-| `RoutingKey`         | string? | `null`  | Routing key do binding (padrão: nome da queue). |
-| `Durable`            | bool    | `true`  | Durável entre reinicializações.                 |
-| `AutoDelete`         | bool    | `false` | Auto deletar quando não utilizada.              |
-| `DeadLetterExchange` | string? | `null`  | Exchange de dead letter.                        |
-| `MessageTTL`         | int?    | `null`  | TTL de mensagens em milissegundos.              |
+| Método                                     | Descrição                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------- |
+| `WithBinding(exchangeName, routingKey)`    | Adiciona um binding de um exchange para a fila (múltiplos bindings suportados). |
+| `WithDurable(durable = true)`              | Define se a fila sobrevive a reinicializações (padrão: `true`).                 |
+| `WithAutoDelete(autoDelete = true)`        | Define se a fila é removida quando não utilizada (padrão: `false`).             |
+| `WithDeadLetter(exchangeName)`             | Exchange de dead letter.                                                        |
+| `WithMessageTtl(milliseconds)`             | TTL de mensagens em milissegundos.                                              |
 
 ## Parâmetros opcionais
 

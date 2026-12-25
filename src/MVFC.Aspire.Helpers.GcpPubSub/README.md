@@ -17,11 +17,11 @@ Use `.WithConfigurationTimeout(120)` to override the default 60-second configura
 
 Subscription configuration has a shared deadline of 60 seconds by default, including emulator and consumer endpoint resolution, client creation and SDK retries. Reads retry transient SDK errors and `NotFound` while the emulator image creates the declared subscriptions, with exponential backoff, jitter and at most 30 attempts. Subscription updates retain the SDK retry policy. AppHost cancellation interrupts calls and retry waits; expiration of the shared deadline raises `TimeoutException`. Configuration start, completion and final failures are logged against the emulator resource in the Aspire dashboard. `WithWaitTimeout` continues to control only the image's initialization timeout.
 
-Project configurations may be added before or after references. Provisioning reads the current configuration when the emulator is ready. Each push subscription must select its consumer through `MessageConfig.PushEndpointReference`. There is no implicit destination derived from `WithReference(pubSub)`.
+Project configurations may be added before or after references. Provisioning reads the current configuration when the emulator is ready. Each push subscription must select its consumer through `.WithPushEndpoint(endpoint, route)`. There is no implicit destination derived from `WithReference(pubSub)`.
 
-Before resolving endpoints or issuing subscription RPCs, the helper validates all project/topic identifiers, push requirements and subscription policy ranges. `AckDeadlineSeconds` accepts 10–600 seconds; null keeps the library default of 300, while explicit zero requests the service default of 10. When a DLQ is configured, `MaxDeliveryAttempts` accepts 5–100; null and zero use 5. Topic-only declarations do not apply subscription policies. Declarations for the same project and subscription must have equivalent topic, policies and push destination; conflicting declarations raise `InvalidOperationException`, while equivalent declarations produce one subscription update. Different consumers need different subscription names. This validation prevents static configuration errors from causing partial updates; runtime RPC failures can still leave some subscriptions configured.
+Before resolving endpoints or issuing subscription RPCs, the helper validates all project/topic identifiers, push requirements and subscription policy ranges. `WithAckDeadline(seconds)` accepts 10–600 seconds; omitting it keeps the library default of 300, while explicit zero requests the service default of 10. When a DLQ is configured, `maxDeliveryAttempts` accepts 5–100; null and zero use 5. Topic-only declarations do not apply subscription policies. Declarations for the same project and subscription must have equivalent topic, policies and push destination; conflicting declarations raise `InvalidOperationException`, while equivalent declarations produce one subscription update. Different consumers need different subscription names. This validation prevents static configuration errors from causing partial updates; runtime RPC failures can still leave some subscriptions configured.
 
-Push subscriptions combine the `PushEndpoint` route with the allocated port of `PushEndpointReference`, reached from the container through the Docker host. The port is resolved per subscription under the shared deadline. An explicit destination is required whenever a push route is configured; a missing destination raises `InvalidOperationException`. Reusing a topic across consumers requires a separate subscription for each destination. In the playground, `GET /api/pub-sub-enter` publishes a message and `POST /api/pub-sub-exit` receives the push. The publication response in Scalar does not include the response from this asynchronous callback.
+Push subscriptions combine the route passed to `WithPushEndpoint` with the allocated port of its `EndpointReference`, reached from the container through the Docker host. The port is resolved per subscription under the shared deadline. An explicit destination is required whenever a push route is configured; a missing destination raises `InvalidOperationException`. Reusing a topic across consumers requires a separate subscription for each destination. In the playground, `GET /api/pub-sub-enter` publishes a message and `POST /api/pub-sub-exit` receives the push. The publication response in Scalar does not include the response from this asynchronous callback.
 
 Working with Google Pub/Sub locally usually means:
 
@@ -38,7 +38,7 @@ With .NET Aspire you can define containers, but you still need to:
 `MVFC.Aspire.Helpers.GcpPubSub` provides:
 
 - `AddGcpPubSub(...)` to start the emulator.
-- `WithPubSubConfigs(...)` to describe topics/subscriptions in code.
+- `WithProject(...)` to declare projects, topics, and subscriptions fluently.
 - `AddGcpPubSubUI(...)` to add a simple web UI.
 - `WithReference(...)` to wire projects to the emulator and/or UI.
 
@@ -64,17 +64,12 @@ var first = builder.AddDotnetProject("first", "../FirstApi/FirstApi.csproj");
 var second = builder.AddDotnetProject("second", "../SecondApi/SecondApi.csproj");
 
 var pubSub = builder.AddGcpPubSub("pubsub")
-    .WithPubSubConfigs(new PubSubConfig("project", messageConfigs:
-    [
-        new MessageConfig("events", "first-subscription", "/events")
-        {
-            PushEndpointReference = first.GetEndpoint("http"),
-        },
-        new MessageConfig("events", "second-subscription", "/notifications")
-        {
-            PushEndpointReference = second.GetEndpoint("http"),
-        },
-    ]));
+    .WithProject("project", project => project
+        .WithTopic("events", topic => topic
+            .WithSubscription("first-subscription", subscription => subscription
+                .WithPushEndpoint(first.GetEndpoint("http"), "/events"))
+            .WithSubscription("second-subscription", subscription => subscription
+                .WithPushEndpoint(second.GetEndpoint("http"), "/notifications"))));
 
 first.WithReference(pubSub);
 second.WithReference(pubSub);
@@ -117,28 +112,17 @@ Commands and examples using `AddDotnetProject` target a .NET 10/11 AppHost on As
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.GcpPubSub;
-using MVFC.Aspire.Helpers.GcpPubSub.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 var api = builder.AddDotnetProject("api", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj");
 
-var messageConfig = new MessageConfig(
-    TopicName: "test-topic",
-    SubscriptionName: "test-subscription",
-    PushEndpoint: "/api/pub-sub-exit")
-{
-    PushEndpointReference = api.GetEndpoint("http"),
-    DeadLetterTopic = "test-dead-letter-topic",
-    MaxDeliveryAttempts = 5,
-    AckDeadlineSeconds = 300,
-};
-
-var pubSubConfig = new PubSubConfig(
-    projectId: "test-project",
-    messageConfig: messageConfig);
-
 var gcpPubSub = builder.AddGcpPubSub("gcp-pubsub")
-    .WithPubSubConfigs([pubSubConfig])
+    .WithProject(projectId: "test-project", project => project
+        .WithTopic(name: "test-topic", topic => topic
+            .WithSubscription(name: "test-subscription", subscription => subscription
+                .WithPushEndpoint(endpoint: api.GetEndpoint("http"), route: "/api/pub-sub-exit")
+                .WithDeadLetter(topicName: "test-dead-letter-topic", maxDeliveryAttempts: 5)
+                .WithAckDeadline(seconds: 300))))
     .WithWaitTimeout(seconds: 5)
     .WithConfigurationTimeout(seconds: 120);
 
@@ -154,27 +138,19 @@ await builder.Build().RunAsync();
 
 ## Topics and subscriptions configuration
 
-### `PubSubConfig`
+### `WithProject` / `PubSubProjectConfigBuilder`
 
-| Parameter       | Type            | Default | Description               |
-| --------------- | --------------- | ------- | ------------------------- |
-| `projectId`     | string          | —       | GCP project ID.           |
-| `messageConfig` | `MessageConfig` | —       | Message configuration.    |
-| `secondsDelay`  | int             | `5`     | Legacy value stored in `UpDelay`; currently has no effect on initialization. |
+- `WithProject(projectId, configure)` – adds a GCP project (repeated calls accumulate).
+- `WithTopic(name, configure)` – declares a topic inside the project (omitting `configure` creates a topic-only declaration).
+- `WithSubscription(name, configure)` – declares a subscription inside the topic (omitting `configure` creates a pull subscription with defaults).
 
-`secondsDelay` and `UpDelay` do not control retries or timeouts. Use `WithWaitTimeout(seconds)` for the emulator image timeout and `WithConfigurationTimeout(seconds)` for the shared subscription configuration deadline (60 seconds by default).
+### `PubSubSubscriptionConfigBuilder`
 
-### `MessageConfig`
-
-| Parameter             | Type    | Default | Description                         |
-| --------------------- | ------- | ------- | ----------------------------------- |
-| `TopicName`           | string  | —       | Topic name.                         |
-| `SubscriptionName`    | string? | `null`  | Subscription name.                  |
-| `PushEndpoint`        | string? | `null`  | HTTP route for push delivery.       |
-| `PushEndpointReference` | EndpointReference? | `null` | Consumer endpoint; required when a push route is configured. |
-| `DeadLetterTopic`     | string? | `null`  | Dead letter topic name (DLQ).       |
-| `MaxDeliveryAttempts` | int?    | `null`  | Max attempts before sending to DLQ. |
-| `AckDeadlineSeconds`  | int?    | `null`  | Ack deadline (seconds).             |
+| Method                                            | Description                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------- |
+| `WithPushEndpoint(endpoint, route)`               | Configures push delivery combining `endpoint` port and HTTP `route`. |
+| `WithDeadLetter(topicName, maxDeliveryAttempts)`  | Configures dead-letter forwarding (default attempts: `5`).          |
+| `WithAckDeadline(seconds)`                        | Sets the acknowledgment deadline in seconds (default: `300`).       |
 
 **Note:** If `DeadLetterTopic` is provided, the subscription `{DeadLetterTopic}-subscription` will be created automatically.
 
@@ -218,7 +194,7 @@ sequenceDiagram
     Configurator->>Aspire: Resolve emulator endpoint
     loop Each configured subscription
         opt Push route configured
-            Configurator->>Aspire: Resolve MessageConfig.PushEndpointReference port
+            Configurator->>Aspire: Resolve configured PushEndpointReference port
         end
         Configurator->>Container: GetSubscription (bounded SDK retries)
         Configurator->>Container: UpdateSubscription (push, ack deadline, DLQ)
@@ -230,14 +206,14 @@ sequenceDiagram
 
 - `AddGcpPubSub` – adds the emulator.  
 - `AddGcpPubSubUI` – adds the Pub/Sub UI.  
-- `WithPubSubConfigs` – configures projects, topics and subscriptions.  
+- `WithProject` – declares a project, its topics, and its subscriptions fluently (repeated calls accumulate).  
 - `WithWaitTimeout` – sets the emulator image initialization timeout in seconds; it does not change the subscription configuration deadline.
 - `WithConfigurationTimeout` – sets the shared endpoint resolution and subscription configuration deadline per emulator, in seconds (default: 60); it does not change image initialization.
 - `WithReference` – wires projects to emulator/UI and sets env vars.
 
 ## Default image
 
-The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest. See [runtime contracts](../../docs/runtime-contracts.md) for image maintenance, readiness and emulator limitations.
+The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest.
 
 ## Requirements
 

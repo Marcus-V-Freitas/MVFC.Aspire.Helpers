@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Mongo;
+namespace MVFC.Aspire.Helpers.Mongo;
 
 /// <summary>
 /// Provides extension methods to simplify the configuration and integration of a MongoDB service (with Replica Set)
@@ -66,10 +66,60 @@ public static class MongoExtensions
     }
 
     /// <summary>
+    /// Appends a generated document dump to be executed when the first referencing project becomes ready.
+    /// Repeated calls accumulate dumps in declaration order. Note that calling <see cref="WithDumps"/> afterwards replaces all previously declared dumps.
+    /// </summary>
+    /// <typeparam name="T">Document type to generate.</typeparam>
+    /// <param name="builder">MongoDB replica set resource builder.</param>
+    /// <param name="databaseName">Target database name.</param>
+    /// <param name="collectionName">Target collection name.</param>
+    /// <param name="quantity">Number of documents to generate.</param>
+    /// <param name="faker">Bogus faker used to generate documents.</param>
+    public static IResourceBuilder<MongoReplicaSetResource> WithDump<T>(
+        this IResourceBuilder<MongoReplicaSetResource> builder,
+        string databaseName,
+        string collectionName,
+        int quantity,
+        Faker<T> faker) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(databaseName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(collectionName);
+        ArgumentNullException.ThrowIfNull(faker);
+
+        return AppendDump(builder, new MongoClassDump<T>(databaseName, collectionName, quantity, faker));
+    }
+
+    /// <summary>
+    /// Appends an idempotent upsert dump to be executed when the first referencing project becomes ready.
+    /// Repeated calls accumulate dumps in declaration order. Note that calling <see cref="WithDumps"/> afterwards replaces all previously declared dumps.
+    /// </summary>
+    /// <typeparam name="T">Document type whose serializer supplies a stable non-null <c>_id</c>.</typeparam>
+    /// <param name="builder">MongoDB replica set resource builder.</param>
+    /// <param name="databaseName">Target database name.</param>
+    /// <param name="collectionName">Target collection name.</param>
+    /// <param name="quantity">Number of documents to generate.</param>
+    /// <param name="faker">Bogus faker used to generate documents with stable identities.</param>
+    public static IResourceBuilder<MongoReplicaSetResource> WithUpsertDump<T>(
+        this IResourceBuilder<MongoReplicaSetResource> builder,
+        string databaseName,
+        string collectionName,
+        int quantity,
+        Faker<T> faker) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(databaseName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(collectionName);
+        ArgumentNullException.ThrowIfNull(faker);
+
+        return AppendDump(builder, new MongoUpsertDump<T>(databaseName, collectionName, quantity, faker));
+    }
+
+    /// <summary>
     /// Configures data dumps to be executed when the first referencing project becomes ready.
     /// Can be called before or after WithReference.
     /// </summary>
-    public static IResourceBuilder<MongoReplicaSetResource> WithDumps(
+    internal static IResourceBuilder<MongoReplicaSetResource> WithDumps(
         this IResourceBuilder<MongoReplicaSetResource> builder,
         params IReadOnlyCollection<IMongoClassDump> dumps)
     {
@@ -77,6 +127,16 @@ public static class MongoExtensions
         ArgumentNullException.ThrowIfNull(dumps);
 
         builder.Resource.Dumps = dumps;
+        return builder;
+    }
+
+    private static IResourceBuilder<MongoReplicaSetResource> AppendDump(
+        IResourceBuilder<MongoReplicaSetResource> builder,
+        IMongoClassDump dump)
+    {
+        builder.Resource.Dumps = builder.Resource.Dumps is null
+            ? [dump]
+            : [.. builder.Resource.Dumps, dump];
         return builder;
     }
 

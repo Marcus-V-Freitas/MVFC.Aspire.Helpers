@@ -29,7 +29,7 @@ With .NET Aspire you can start a RabbitMQ container, but you still need to:
 `MVFC.Aspire.Helpers.RabbitMQ` wraps this into a fluent API:
 
 - `AddRabbitMQ(...)` to provision RabbitMQ in Aspire.
-- `WithExchanges(...)` and `WithQueues(...)` to declare topology from code.
+- `WithExchange(...)` and `WithQueue(...)` to declare topology fluently (including multiple bindings per queue).
 - `WithDataVolume(...)` and `WithCredentials(...)` for persistence and security.
 - `project.WithReference(rabbitMQ)` to wire your services to the broker.
 
@@ -44,7 +44,7 @@ MVFC.Aspire.Helpers.RabbitMQ is an extension library for .NET Aspire that facili
 ## Features
 
 - Adds a configured RabbitMQ container.
-- Support for custom exchanges and queues via `ExchangeConfig`/`QueueConfig`.
+- Support for custom exchanges and queues via `WithExchange`/`WithQueue` (multiple bindings per queue supported).
 - Support for dead letter exchanges (DLX).
 - Support for message TTL per queue.
 - Support for data persistence via Docker volume.
@@ -69,22 +69,22 @@ Commands and examples using `AddDotnetProject` target a .NET 10/11 AppHost on As
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.RabbitMQ;
-using MVFC.Aspire.Helpers.RabbitMQ.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 var rabbitMQ = builder.AddRabbitMQ("rabbitmq")
     .WithCredentials(username: "admin", password: "password")
-    .WithExchanges([
-        new ExchangeConfig("test-exchange", "topic"),
-        new ExchangeConfig("dead-letter", "fanout")
-    ])
-    .WithQueues([
-        new QueueConfig("test-queue", ExchangeName: "test-exchange", RoutingKey: "test.*", DeadLetterExchange: "dead-letter"),
-        new QueueConfig("empty-queue", ExchangeName: "test-exchange", RoutingKey: "empty.*"),
-        new QueueConfig("dlq", ExchangeName: "dead-letter")
-    ])
-    .WithDataVolume("rabbit-mq");
+    .WithExchange(name: "test-exchange", type: "topic")
+    .WithExchange(name: "dead-letter", type: "fanout")
+    .WithQueue(name: "test-queue", queue => queue
+        .WithBinding(exchangeName: "test-exchange", routingKey: "test.*")
+        .WithDeadLetter(exchangeName: "dead-letter")
+        .WithMessageTtl(milliseconds: 100))
+    .WithQueue(name: "empty-queue", queue => queue
+        .WithBinding(exchangeName: "test-exchange", routingKey: "empty.*"))
+    .WithQueue(name: "dlq", queue => queue
+        .WithBinding(exchangeName: "dead-letter"))
+    .WithDataVolume(volumeName: "rabbit-mq");
 
 builder.AddDotnetProject("api-example", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj")
        .WithReference(rabbitMQ)
@@ -120,32 +120,30 @@ sequenceDiagram
 | ------------------------------------- | --------------------------------------- |
 | `WithDockerImage(image, tag)`         | Overrides the Docker image used.        |
 | `WithCredentials(username, password)` | Defines username and password.          |
-| `WithExchanges(exchanges)`            | Configures exchanges to be created.     |
-| `WithQueues(queues)`                  | Configures queues to be created.        |
+| `WithExchange(name, type, durable, autoDelete)` | Declares an exchange to be created (repeated calls accumulate). |
+| `WithQueue(name, configure)`          | Declares a queue with fluent configuration (repeated calls accumulate). |
 | `WithDataVolume(volumeName)`          | Enables persistence with Docker volume. |
 
 ## Exchanges and queues configuration
 
-### `ExchangeConfig`
+### `WithExchange` parameters
 
 | Parameter    | Type   | Default    | Description                                   |
 | ------------ | ------ | ---------- | --------------------------------------------- |
-| `Name`       | string | —          | Exchange name.                                |
-| `Type`       | string | `"direct"` | Type: `direct`, `topic`, `fanout`, `headers`. |
-| `Durable`    | bool   | `true`     | Durable across restarts.                      |
-| `AutoDelete` | bool   | `false`    | Auto delete when unused.                      |
+| `name`       | string | —          | Exchange name.                                |
+| `type`       | string | `"direct"` | Type: `direct`, `topic`, `fanout`, `headers`. |
+| `durable`    | bool   | `true`     | Durable across restarts.                      |
+| `autoDelete` | bool   | `false`    | Auto delete when unused.                      |
 
-### `QueueConfig`
+### `RabbitMQQueueConfigBuilder` methods
 
-| Parameter            | Type    | Default | Description                                |
-| -------------------- | ------- | ------- | ------------------------------------------ |
-| `Name`               | string  | —       | Queue name.                                |
-| `ExchangeName`       | string? | `null`  | Exchange to which the queue will be bound. |
-| `RoutingKey`         | string? | `null`  | Binding routing key (default: queue name). |
-| `Durable`            | bool    | `true`  | Durable across restarts.                   |
-| `AutoDelete`         | bool    | `false` | Auto delete when unused.                   |
-| `DeadLetterExchange` | string? | `null`  | Dead letter exchange.                      |
-| `MessageTTL`         | int?    | `null`  | Message TTL in milliseconds.               |
+| Method                                     | Description                                                                 |
+| ------------------------------------------ | --------------------------------------------------------------------------- |
+| `WithBinding(exchangeName, routingKey)`    | Adds a binding from an exchange to the queue (multiple bindings supported). |
+| `WithDurable(durable = true)`              | Whether the queue survives broker restarts (default: `true`).               |
+| `WithAutoDelete(autoDelete = true)`        | Whether the queue is auto-deleted when unused (default: `false`).           |
+| `WithDeadLetter(exchangeName)`             | Dead letter exchange name.                                                  |
+| `WithMessageTtl(milliseconds)`             | Message TTL in milliseconds.                                                |
 
 ## Other optional parameters
 

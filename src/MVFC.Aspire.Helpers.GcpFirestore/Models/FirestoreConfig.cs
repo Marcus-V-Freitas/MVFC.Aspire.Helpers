@@ -1,9 +1,9 @@
-﻿namespace MVFC.Aspire.Helpers.GcpFirestore.Models;
+namespace MVFC.Aspire.Helpers.GcpFirestore.Models;
 
 /// <summary>
 /// Represents the Firestore configuration for a GCP project.
 /// </summary>
-public sealed record class FirestoreConfig
+internal sealed record class FirestoreConfig
 {
     /// <summary>
     /// Initializes a new instance of <see cref="FirestoreConfig"/>.

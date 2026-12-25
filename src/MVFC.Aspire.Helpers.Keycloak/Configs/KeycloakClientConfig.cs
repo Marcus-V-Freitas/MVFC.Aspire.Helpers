@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Keycloak.Configs;
+namespace MVFC.Aspire.Helpers.Keycloak.Configs;
 
 /// <summary>
 /// Configuration for a Keycloak Client (OAuth/OpenID Connect application).
@@ -11,7 +11,7 @@
 /// <param name="AddAudienceMapper">Automatically adds an audience mapper so tokens issued to this client contain its intended audience.</param>
 /// <param name="RedirectUris">A list of valid redirect URIs for this client.</param>
 /// <param name="WebOrigins">A list of valid CORS web origins for this client.</param>
-public sealed record KeycloakClientConfig(
+internal sealed record KeycloakClientConfig(
     string ClientId,
     string? ClientSecret = null,
     bool PublicClient = false,

@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.GcpBigtable;
+namespace MVFC.Aspire.Helpers.GcpBigtable;
 
 /// <summary>Registers, configures and connects the Bigtable emulator using Aspire resources.</summary>
 public static class BigtableEmulatorExtensions
@@ -39,8 +39,37 @@ public static class BigtableEmulatorExtensions
         return emulator;
     }
 
+    /// <summary>
+    /// Declares a Bigtable project and logical instance with tables and optional seed rows using a fluent callback.
+    /// Repeated calls accumulate configurations and seeds in declaration order.
+    /// </summary>
+    /// <param name="builder">Bigtable emulator resource builder.</param>
+    /// <param name="projectId">GCP project identifier.</param>
+    /// <param name="instanceId">Logical Bigtable instance identifier.</param>
+    /// <param name="configure">Optional callback to declare tables, column families, and seed rows.</param>
+    public static IResourceBuilder<BigtableEmulatorResource> WithInstance(
+        this IResourceBuilder<BigtableEmulatorResource> builder,
+        string projectId,
+        string instanceId,
+        Action<BigtableInstanceConfigBuilder>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
+
+        var instanceBuilder = new BigtableInstanceConfigBuilder(projectId, instanceId);
+        configure?.Invoke(instanceBuilder);
+        var (config, seeds) = instanceBuilder.Build();
+
+        builder.WithBigtableConfigs(config);
+        if (seeds.Count > 0)
+            builder.WithDataSeed([.. seeds]);
+
+        return builder;
+    }
+
     /// <summary>Adds table declarations; repeated declarations merge their required families.</summary>
-    public static IResourceBuilder<BigtableEmulatorResource> WithBigtableConfigs(
+    internal static IResourceBuilder<BigtableEmulatorResource> WithBigtableConfigs(
         this IResourceBuilder<BigtableEmulatorResource> builder, params BigtableConfig[] configs)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -51,7 +80,7 @@ public static class BigtableEmulatorExtensions
     }
 
     /// <summary>Adds repeatable seeds that are validated against all configured tables before startup.</summary>
-    public static IResourceBuilder<BigtableEmulatorResource> WithDataSeed(
+    internal static IResourceBuilder<BigtableEmulatorResource> WithDataSeed(
         this IResourceBuilder<BigtableEmulatorResource> builder, params BigtableSeed[] seeds)
     {
         ArgumentNullException.ThrowIfNull(builder);

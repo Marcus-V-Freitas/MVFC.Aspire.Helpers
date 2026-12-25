@@ -18,8 +18,7 @@ Clientes locais precisam de um endpoint, tabelas e famílias de colunas antes de
 ## Visão Geral
 
 - `AddGcpBigtable` registra o emulador oficial com health check TCP.
-- `WithBigtableConfigs` cria tabelas ausentes e adiciona famílias de colunas, preservando dados e famílias existentes.
-- `WithDataSeed` grava chaves, qualificadores e valores binários em lotes de até 100 linhas.
+- `WithInstance` declara de forma fluente projeto/instância, tabelas, famílias de colunas e linhas de seed opcionais em UTF-8 ou binário (gravadas em lotes de até 100 linhas).
 - `WithReference` injeta a variável oficial do SDK e uma connection string nomeada.
 - `WaitForInitialization` bloqueia o início do consumidor até a prontidão TCP, o provisionamento e o seed.
 
@@ -41,16 +40,15 @@ A imagem padrão é `gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators`,
 dotnet add package MVFC.Aspire.Helpers.GcpBigtable
 ```
 
-Os assets atendem .NET 9, 10 e 11. O .NET 9 usa Aspire 13.6.5; .NET 10/11 usam Aspire 17. O AppHost moderno com projetos por caminho também referencia `Aspire.Hosting.Dotnet` 17.0.2. Consulte a [matriz de compatibilidade](../../docs/runtime-contracts.pt-BR.md).
+Os assets atendem .NET 9, 10 e 11. O .NET 9 usa Aspire 13.6.5; .NET 10/11 usam Aspire 17. O AppHost moderno com projetos por caminho também referencia `Aspire.Hosting.Dotnet` 17.0.2.
 
 ## Uso
 
 Adicione aos usings globais do AppHost:
 
 ```csharp
-global using Google.Protobuf;
+global using Google.Protobuf; // opcional, necessário apenas para sobrecargas binárias com ByteString
 global using MVFC.Aspire.Helpers.GcpBigtable;
-global using MVFC.Aspire.Helpers.GcpBigtable.Models;
 ```
 
 Configure os recursos antes de construir a aplicação:
@@ -59,13 +57,12 @@ Configure os recursos antes de construir a aplicação:
 var builder = DistributedApplication.CreateBuilder(args);
 var api = builder.AddDotnetProject("api", "../MyApi/MyApi.csproj");
 var bigtable = builder.AddGcpBigtable("bigtable")
-    .WithBigtableConfigs(new BigtableConfig("test-project", "dev-instance",
-        new BigtableTableConfig("users", "profile")))
-    .WithDataSeed(new BigtableSeed("test-project", "dev-instance", "users",
-        new BigtableSeedRow(ByteString.CopyFromUtf8("alice"),
-            new BigtableSeedCell("profile", ByteString.CopyFromUtf8("name"),
-                ByteString.CopyFromUtf8("Alice")))))
-    .WithConfigurationTimeout(60);
+    .WithInstance(projectId: "test-project", instanceId: "dev-instance", instance => instance
+        .WithTable(tableId: "users", table => table
+            .WithColumnFamily(name: "profile")
+            .WithSeedRow(key: "alice", row => row
+                .WithCell(family: "profile", qualifier: "name", value: "Alice"))))
+    .WithConfigurationTimeout(seconds: 60);
 
 api.WithReference(bigtable).WaitForInitialization(bigtable);
 await builder.Build().RunAsync();

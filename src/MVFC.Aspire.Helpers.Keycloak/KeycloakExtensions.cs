@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Keycloak;
+namespace MVFC.Aspire.Helpers.Keycloak;
 
 /// <summary>
 /// Extension methods for configuring and referencing Keycloak resources in Aspire.
@@ -63,9 +63,35 @@ public static class KeycloakExtensions
     }
 
     /// <summary>
+    /// Adds a Keycloak realm seed declared fluently without creating an <see cref="IKeycloakRealmSeed"/> class.
+    /// Repeated calls accumulate realms in declaration order. Note that calling <see cref="WithSeeds"/> afterwards replaces all previously declared realms.
+    /// </summary>
+    /// <param name="builder">Keycloak resource builder.</param>
+    /// <param name="realmName">Realm name.</param>
+    /// <param name="configure">Optional callback to declare roles, clients, groups, and users.</param>
+    public static IResourceBuilder<KeycloakResource> WithRealm(
+        this IResourceBuilder<KeycloakResource> builder,
+        string realmName,
+        Action<KeycloakRealmBuilder>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(realmName);
+
+        var realmBuilder = new KeycloakRealmBuilder(realmName);
+        configure?.Invoke(realmBuilder);
+        var seed = realmBuilder.Build();
+
+        IReadOnlyCollection<IKeycloakRealmSeed> seeds = builder.Resource.Seeds is null
+            ? [seed]
+            : [.. builder.Resource.Seeds, seed];
+
+        return builder.WithSeeds(seeds);
+    }
+
+    /// <summary>
     /// Replaces the realm seeds read by the single callback before application startup.
     /// </summary>
-    public static IResourceBuilder<KeycloakResource> WithSeeds(
+    internal static IResourceBuilder<KeycloakResource> WithSeeds(
         this IResourceBuilder<KeycloakResource> builder,
         params IReadOnlyCollection<IKeycloakRealmSeed> seeds)
     {

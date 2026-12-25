@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.GcpSpanner;
+namespace MVFC.Aspire.Helpers.GcpSpanner;
 
 /// <summary>
 /// Extension methods para registrar o Google Cloud Spanner emulator no Aspire.
@@ -28,9 +28,34 @@ public static class SpannerEmulatorExtensions
     }
 
     /// <summary>
+    /// Adds a Spanner instance and database configuration to be provisioned in the emulator.
+    /// Repeated calls accumulate databases in declaration order.
+    /// </summary>
+    /// <param name="builder">The resource builder for the Spanner emulator.</param>
+    /// <param name="projectId">GCP project ID.</param>
+    /// <param name="instanceId">Spanner instance ID.</param>
+    /// <param name="databaseId">Spanner database ID.</param>
+    /// <param name="ddlStatements">Optional DDL statements to execute after database creation.</param>
+    public static IResourceBuilder<SpannerEmulatorResource> WithDatabase(
+        this IResourceBuilder<SpannerEmulatorResource> builder,
+        string projectId,
+        string instanceId,
+        string databaseId,
+        params string[] ddlStatements)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(projectId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(instanceId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(databaseId);
+        ArgumentNullException.ThrowIfNull(ddlStatements);
+
+        return builder.WithSpannerConfigs(new SpannerConfig(projectId, instanceId, databaseId, ddlStatements));
+    }
+
+    /// <summary>
     /// Adiciona configurações de instância + database a serem provisionadas no emulador.
     /// </summary>
-    public static IResourceBuilder<SpannerEmulatorResource> WithSpannerConfigs(
+    internal static IResourceBuilder<SpannerEmulatorResource> WithSpannerConfigs(
         this IResourceBuilder<SpannerEmulatorResource> builder,
         params SpannerConfig[] configs)
     {

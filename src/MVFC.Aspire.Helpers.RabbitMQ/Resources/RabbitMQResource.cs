@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.RabbitMQ.Resources;
+namespace MVFC.Aspire.Helpers.RabbitMQ.Resources;
 
 /// <summary>
 /// Represents the RabbitMQ resource as an Aspire container, providing AMQP and Management endpoints
@@ -66,4 +66,9 @@ public sealed class RabbitMQResource(string name) : ContainerResource(name), IRe
     /// List of configured queues.
     /// </summary>
     internal List<QueueConfig>? Queues { get; set; }
+
+    /// <summary>
+    /// Additional bindings declared via the fluent API when a queue has more than one binding.
+    /// </summary>
+    internal List<RabbitMQBinding>? ExtraBindings { get; set; }
 }

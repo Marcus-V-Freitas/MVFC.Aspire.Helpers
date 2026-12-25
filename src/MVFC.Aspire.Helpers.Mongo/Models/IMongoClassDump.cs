@@ -1,11 +1,11 @@
-﻿namespace MVFC.Aspire.Helpers.Mongo.Models;
+namespace MVFC.Aspire.Helpers.Mongo.Models;
 
 /// <summary>
 /// Defines the basic structure for a MongoDB collection "dump".
 /// Implementations of this interface should provide essential information about
 /// the database, collection, and number of documents involved in the operation.
 /// </summary>
-public interface IMongoClassDump
+internal interface IMongoClassDump
 {
     /// <summary>
     /// MongoDB database name associated with the dump.

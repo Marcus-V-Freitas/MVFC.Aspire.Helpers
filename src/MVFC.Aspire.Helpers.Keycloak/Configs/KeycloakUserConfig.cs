@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Keycloak.Configs;
+namespace MVFC.Aspire.Helpers.Keycloak.Configs;
 
 /// <summary>
 /// Configuration for a Keycloak User.
@@ -10,7 +10,7 @@
 /// <param name="Enabled">Indicates whether the user account is enabled. Defaults to true.</param>
 /// <param name="FirstName">The user's first name.</param>
 /// <param name="LastName">The user's last name.</param>
-public sealed record KeycloakUserConfig(
+internal sealed record KeycloakUserConfig(
     string Username,
     string Email,
     string? TemporaryPassword = null,

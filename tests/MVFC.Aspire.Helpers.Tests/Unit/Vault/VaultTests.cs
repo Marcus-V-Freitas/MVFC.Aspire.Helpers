@@ -1,6 +1,3 @@
-using System.Net.Http;
-using System.Text.Json;
-
 namespace MVFC.Aspire.Helpers.Tests.Unit.Vault;
 
 public sealed class VaultTests

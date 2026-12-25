@@ -17,11 +17,11 @@ Use `.WithConfigurationTimeout(120)` para alterar o prazo padrão de configuraç
 
 A configuração das subscriptions tem um prazo total padrão de 60 segundos, incluindo a resolução dos endpoints do emulador e do consumidor, a criação do cliente e os retries do SDK. As consultas repetem erros transitórios do SDK e `NotFound` enquanto a imagem cria as subscriptions declaradas, com backoff exponencial, jitter e até 30 tentativas. As atualizações mantêm a política de retry do SDK. O cancelamento do AppHost interrompe chamadas e esperas; o esgotamento do prazo total gera `TimeoutException`. Início, conclusão e falhas finais são registrados no recurso do emulador no dashboard Aspire. `WithWaitTimeout` continua controlando somente o timeout de inicialização da imagem.
 
-As configurações podem ser adicionadas antes ou depois das referências. O provisionamento lê a configuração vigente quando o emulador fica pronto. Cada assinatura push deve selecionar seu consumidor por `MessageConfig.PushEndpointReference`. Não há destino implícito derivado de `WithReference(pubSub)`.
+As configurações podem ser adicionadas antes ou depois das referências. O provisionamento lê a configuração vigente quando o emulador fica pronto. Cada assinatura push deve selecionar seu consumidor por `.WithPushEndpoint(endpoint, route)`. Não há destino implícito derivado de `WithReference(pubSub)`.
 
-Antes de resolver endpoints ou executar RPCs de assinaturas, o helper valida todos os identificadores de projeto/tópico, requisitos de push e limites das políticas. `AckDeadlineSeconds` aceita 10–600 segundos; null mantém o padrão da biblioteca de 300, enquanto zero explícito solicita o padrão do serviço de 10. Com DLQ configurada, `MaxDeliveryAttempts` aceita 5–100; null e zero usam 5. Declarações apenas de tópico não aplicam políticas de assinatura. Declarações para o mesmo projeto e assinatura devem ter tópico, políticas e destino push equivalentes; conflitos geram `InvalidOperationException`, enquanto declarações equivalentes produzem uma única atualização. Consumidores diferentes precisam de nomes de assinatura diferentes. Essa validação evita atualizações parciais por erros estáticos de configuração; falhas de RPC em execução ainda podem deixar algumas assinaturas configuradas.
+Antes de resolver endpoints ou executar RPCs de assinaturas, o helper valida todos os identificadores de projeto/tópico, requisitos de push e limites das políticas. `WithAckDeadline(seconds)` aceita 10–600 segundos; omitir mantém o padrão da biblioteca de 300, enquanto zero explícito solicita o padrão do serviço de 10. Com DLQ configurada, `maxDeliveryAttempts` aceita 5–100; null e zero usam 5. Declarações apenas de tópico não aplicam políticas de assinatura. Declarações para o mesmo projeto e assinatura devem ter tópico, políticas e destino push equivalentes; conflitos geram `InvalidOperationException`, enquanto declarações equivalentes produzem uma única atualização. Consumidores diferentes precisam de nomes de assinatura diferentes. Essa validação evita atualizações parciais por erros estáticos de configuração; falhas de RPC em execução ainda podem deixar algumas assinaturas configuradas.
 
-Para assinaturas push, a rota de `PushEndpoint` é combinada com a porta alocada de `PushEndpointReference`, acessível pelo container via host Docker. A porta é resolvida por assinatura dentro do prazo compartilhado. O destino explícito é obrigatório quando houver uma rota push; a ausência dele gera `InvalidOperationException`. Para entregar as mensagens de um tópico a vários consumidores, use uma assinatura diferente por destino. No playground, `GET /api/pub-sub-enter` publica a mensagem e `POST /api/pub-sub-exit` recebe o push. A resposta de publicação no Scalar não contém a resposta desse callback assíncrono.
+Para assinaturas push, a rota de `WithPushEndpoint` é combinada com a porta alocada do `EndpointReference`, acessível pelo container via host Docker. A porta é resolvida por assinatura dentro do prazo compartilhado. O destino explícito é obrigatório quando houver uma rota push; a ausência dele gera `InvalidOperationException`. Para entregar as mensagens de um tópico a vários consumidores, use uma assinatura diferente por destino. No playground, `GET /api/pub-sub-enter` publica a mensagem e `POST /api/pub-sub-exit` recebe o push. A resposta de publicação no Scalar não contém a resposta desse callback assíncrono.
 
 Trabalhar com Google Pub/Sub localmente normalmente significa:
 
@@ -38,7 +38,7 @@ Com o .NET Aspire você pode definir containers, mas ainda precisa:
 O `MVFC.Aspire.Helpers.GcpPubSub` fornece:
 
 - `AddGcpPubSub(...)` para iniciar o emulador.
-- `WithPubSubConfigs(...)` para descrever tópicos/assinaturas em código.
+- `WithProject(...)` para declarar projetos, tópicos e assinaturas de forma fluente.
 - `AddGcpPubSubUI(...)` para adicionar uma UI web simples.
 - `WithReference(...)` para ligar projetos ao emulador e/ou UI.
 
@@ -64,17 +64,12 @@ var first = builder.AddDotnetProject("first", "../FirstApi/FirstApi.csproj");
 var second = builder.AddDotnetProject("second", "../SecondApi/SecondApi.csproj");
 
 var pubSub = builder.AddGcpPubSub("pubsub")
-    .WithPubSubConfigs(new PubSubConfig("project", messageConfigs:
-    [
-        new MessageConfig("events", "first-subscription", "/events")
-        {
-            PushEndpointReference = first.GetEndpoint("http"),
-        },
-        new MessageConfig("events", "second-subscription", "/notifications")
-        {
-            PushEndpointReference = second.GetEndpoint("http"),
-        },
-    ]));
+    .WithProject("project", project => project
+        .WithTopic("events", topic => topic
+            .WithSubscription("first-subscription", subscription => subscription
+                .WithPushEndpoint(first.GetEndpoint("http"), "/events"))
+            .WithSubscription("second-subscription", subscription => subscription
+                .WithPushEndpoint(second.GetEndpoint("http"), "/notifications"))));
 
 first.WithReference(pubSub);
 second.WithReference(pubSub);
@@ -117,28 +112,17 @@ Os comandos e exemplos com `AddDotnetProject` usam um AppHost .NET 10/11 com Asp
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.GcpPubSub;
-using MVFC.Aspire.Helpers.GcpPubSub.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 var api = builder.AddDotnetProject("api", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj");
 
-var messageConfig = new MessageConfig(
-    TopicName: "test-topic",
-    SubscriptionName: "test-subscription",
-    PushEndpoint: "/api/pub-sub-exit")
-{
-    PushEndpointReference = api.GetEndpoint("http"),
-    DeadLetterTopic = "test-dead-letter-topic",
-    MaxDeliveryAttempts = 5,
-    AckDeadlineSeconds = 300,
-};
-
-var pubSubConfig = new PubSubConfig(
-    projectId: "test-project",
-    messageConfig: messageConfig);
-
 var gcpPubSub = builder.AddGcpPubSub("gcp-pubsub")
-    .WithPubSubConfigs([pubSubConfig])
+    .WithProject(projectId: "test-project", project => project
+        .WithTopic(name: "test-topic", topic => topic
+            .WithSubscription(name: "test-subscription", subscription => subscription
+                .WithPushEndpoint(endpoint: api.GetEndpoint("http"), route: "/api/pub-sub-exit")
+                .WithDeadLetter(topicName: "test-dead-letter-topic", maxDeliveryAttempts: 5)
+                .WithAckDeadline(seconds: 300))))
     .WithWaitTimeout(seconds: 5)
     .WithConfigurationTimeout(seconds: 120);
 
@@ -154,27 +138,19 @@ await builder.Build().RunAsync();
 
 ## Configuração de Tópicos e Assinaturas
 
-### `PubSubConfig`
+### `WithProject` / `PubSubProjectConfigBuilder`
 
-| Parâmetro       | Tipo            | Padrão | Descrição                                       |
-| --------------- | --------------- | ------ | ----------------------------------------------- |
-| `projectId`     | string          | —      | ID do projeto GCP.                              |
-| `messageConfig` | `MessageConfig` | —      | Configuração de mensagem (tópico + assinatura). |
-| `secondsDelay`  | int             | `5`    | Valor legado armazenado em `UpDelay`; atualmente não afeta a inicialização.           |
+- `WithProject(projectId, configure)` – adiciona um projeto GCP (chamadas repetidas acumulam).
+- `WithTopic(name, configure)` – declara um tópico no projeto (omitir `configure` cria apenas o tópico).
+- `WithSubscription(name, configure)` – declara uma assinatura no tópico (omitir `configure` cria uma assinatura pull com padrões).
 
-`secondsDelay` e `UpDelay` não controlam retries nem timeouts. Use `WithWaitTimeout(seconds)` para o timeout da imagem do emulador e `WithConfigurationTimeout(seconds)` para o prazo compartilhado de configuração das assinaturas (60 segundos por padrão).
+### `PubSubSubscriptionConfigBuilder`
 
-### `MessageConfig`
-
-| Parâmetro             | Tipo    | Padrão | Descrição                                   |
-| --------------------- | ------- | ------ | ------------------------------------------- |
-| `TopicName`           | string  | —      | Nome do tópico.                             |
-| `SubscriptionName`    | string? | `null` | Nome da assinatura.                         |
-| `PushEndpoint`        | string? | `null` | Rota HTTP para entrega via push. |
-| `PushEndpointReference` | EndpointReference? | `null` | Endpoint do consumidor; obrigatório quando houver uma rota push. |
-| `DeadLetterTopic`     | string? | `null` | Nome do tópico de dead letter (DLQ).        |
-| `MaxDeliveryAttempts` | int?    | `null` | Máximo de tentativas antes de enviar à DLQ. |
-| `AckDeadlineSeconds`  | int?    | `null` | Tempo em segundos para confirmação (ack).   |
+| Método                                            | Descrição                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `WithPushEndpoint(endpoint, route)`               | Configura entrega push combinando a porta de `endpoint` e a `route`.  |
+| `WithDeadLetter(topicName, maxDeliveryAttempts)`  | Configura encaminhamento para DLQ (tentativas padrão: `5`).           |
+| `WithAckDeadline(seconds)`                        | Define o prazo de confirmação (ack) em segundos (padrão: `300`).      |
 
 **Observação:** Se `DeadLetterTopic` for informado, a subscription `{DeadLetterTopic}-subscription` será criada automaticamente.
 
@@ -218,7 +194,7 @@ sequenceDiagram
     Configurator->>Aspire: Resolver endpoint do emulador
     loop Cada assinatura configurada
         opt Rota push configurada
-            Configurator->>Aspire: Resolver porta de MessageConfig.PushEndpointReference
+            Configurator->>Aspire: Resolver porta de PushEndpointReference configurada
         end
         Configurator->>Container: GetSubscription (retries limitados do SDK)
         Configurator->>Container: UpdateSubscription (push, prazo de ack, DLQ)
@@ -230,14 +206,14 @@ sequenceDiagram
 
 - `AddGcpPubSub` – adiciona o emulador.
 - `AddGcpPubSubUI` – adiciona a UI do Pub/Sub.
-- `WithPubSubConfigs` – configura projetos, tópicos e assinaturas.
+- `WithProject` – declara um projeto, seus tópicos e assinaturas de forma fluente (chamadas repetidas acumulam).
 - `WithWaitTimeout` – define o timeout de inicialização da imagem do emulador em segundos; não altera o prazo da configuração das assinaturas.
 - `WithConfigurationTimeout` – define o prazo compartilhado de resolução dos endpoints e configuração das assinaturas por emulador, em segundos (padrão: 60); não altera a inicialização da imagem.
 - `WithReference` – liga projetos ao emulador/UI e configura variáveis de ambiente.
 
 ## Imagem padrão
 
-A imagem padrão é fixada por digest SHA256 testado. Para selecionar outra imagem/tag, use `WithDockerImage(image, tag)` ou os métodos de imagem do Aspire; a sobrescrita remove o digest anterior. Consulte os [contratos de execução](../../docs/runtime-contracts.pt-BR.md) para política de atualização, prontidão e limites dos emuladores.
+A imagem padrão é fixada por digest SHA256 testado. Para selecionar outra imagem/tag, use `WithDockerImage(image, tag)` ou os métodos de imagem do Aspire; a sobrescrita remove o digest anterior.
 
 ## Requisitos
 

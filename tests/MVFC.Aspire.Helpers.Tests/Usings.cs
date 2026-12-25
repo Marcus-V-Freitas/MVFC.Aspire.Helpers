@@ -124,3 +124,5 @@ global using BigtableTable = Google.Cloud.Bigtable.Admin.V2.Table;
 global using BigtableConfig = MVFC.Aspire.Helpers.GcpBigtable.Models.BigtableConfig;
 global using MVFC.Aspire.Helpers.Vault;
 global using MVFC.Aspire.Helpers.Solace;
+global using System.Net.Http;
+global using System.Text.Json;

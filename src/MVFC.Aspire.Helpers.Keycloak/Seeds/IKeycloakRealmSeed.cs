@@ -1,9 +1,9 @@
-﻿namespace MVFC.Aspire.Helpers.Keycloak.Seeds;
+namespace MVFC.Aspire.Helpers.Keycloak.Seeds;
 
 /// <summary>
 /// Interface for defining a Keycloak Realm seed that can be used to populate the server with initial data.
 /// </summary>
-public interface IKeycloakRealmSeed
+internal interface IKeycloakRealmSeed
 {
     /// <summary>
     /// Gets the name of the Keycloak realm to be created or imported.

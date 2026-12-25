@@ -3,7 +3,7 @@ namespace MVFC.Aspire.Helpers.GcpBigQuery.Models;
 /// <summary>
 /// Represents the BigQuery configuration for a GCP project.
 /// </summary>
-public sealed record class BigQueryConfig
+internal sealed record class BigQueryConfig
 {
     /// <summary>
     /// Initializes a new instance of <see cref="BigQueryConfig"/>.

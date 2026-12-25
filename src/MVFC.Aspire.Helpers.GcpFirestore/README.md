@@ -30,7 +30,7 @@ With .NET Aspire you can define containers, but you still need to:
 `MVFC.Aspire.Helpers.GcpFirestore` provides:
 
 - `AddGcpFirestore(...)` to start the emulator.
-- `WithFirestoreConfigs(...)` to describe project configurations in code.
+- `WithProject(...)` to declare project IDs fluently.
 - `WithReference(...)` to wire projects to the emulator and inject connection configurations automatically.
 
 ## Overview
@@ -77,15 +77,11 @@ Commands and examples using `AddDotnetProject` target a .NET 10/11 AppHost on As
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.GcpFirestore;
-using MVFC.Aspire.Helpers.GcpFirestore.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var firestoreConfig = new FirestoreConfig(
-    projectId: "test-project");
-
 var firestore = builder.AddGcpFirestore("gcp-firestore")
-                       .WithFirestoreConfigs(firestoreConfig);
+                       .WithProject(projectId: "test-project");
 
 builder.AddDotnetProject("api-example", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj")
        .WithReference(firestore)
@@ -96,7 +92,7 @@ await builder.Build().RunAsync();
 
 ## Emulated Resources Configuration
 
-### `FirestoreConfig`
+### `WithProject(projectId)`
 
 | Parameter   | Type   | Default | Description                       |
 | ----------- | ------ | ------- | --------------------------------- |
@@ -123,13 +119,13 @@ sequenceDiagram
 ## Public methods
 
 - `AddGcpFirestore` – adds the emulator container.
-- `WithFirestoreConfigs` – configures project IDs.
+- `WithProject` – adds a GCP project ID (repeated calls accumulate).
 - `WithDockerImage` – replaces the Docker image used by the resource.
 - `WithReference` – wires projects to the emulator and sets the `FIRESTORE_EMULATOR_HOST` environment variable automatically.
 
 ## Default image
 
-The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest. See [runtime contracts](../../docs/runtime-contracts.md) for image maintenance, readiness and emulator limitations.
+The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest.
 
 ## Requirements
 

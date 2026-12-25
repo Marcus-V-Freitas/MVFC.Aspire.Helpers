@@ -1,4 +1,4 @@
-﻿global using System.Net.Mail;
+global using System.Net.Mail;
 global using Google.Cloud.Bigtable.V2;
 global using BigtableTableName = Google.Cloud.Bigtable.Common.V2.TableName;
 global using MVFC.Aspire.Helpers.Playground.Api.Bigtable;
@@ -36,3 +36,6 @@ global using System.Net.Sockets;
 global using System.Diagnostics;
 global using MVFC.Aspire.Helpers.Playground.Api.Spanner;
 global using Google.Api.Gax.Grpc;
+global using System.Text;
+global using System.Net.Http.Json;
+global using SolaceSystems.Solclient.Messaging;

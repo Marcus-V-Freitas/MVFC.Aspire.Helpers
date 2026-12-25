@@ -29,7 +29,7 @@ Orchestrating a realistic local environment for .NET distributed applications us
 **MVFC.Aspire.Helpers** packages capture this knowledge once and expose it as small, focused helpers:
 
 - One line to add the resource (`AddXxx`).
-- A few fluent methods to customize it (`WithDataVolume`, `WithDumps`, `WithSeeds`, `WithCommander`, etc.).
+- A few fluent methods to customize it (`WithDataVolume`, `WithDump`, `WithRealm`, `WithCommander`, etc.).
 - A single `WithReference(...)` call to link your projects to the resource with the right environment variables and dependencies.
 
 The goal is simple: make your local environment **as close as possible to production** while keeping the developer experience **clone → run**.
@@ -39,7 +39,7 @@ The goal is simple: make your local environment **as close as possible to produc
 All libraries follow the same convention:
 
 - `AddXxx(...)` — registers the infrastructure resource in the `IDistributedApplicationBuilder`.
-- Fluent methods (`WithDataVolume`, `WithDumps`, `WithSeeds`, etc.) — customize the resource.
+- Fluent methods (`WithDataVolume`, `WithDump`, `WithRealm`, etc.) — customize the resource.
 - `project.WithReference(xxx)` — links a project to the resource, automatically configuring:
   - Environment variables (connection strings, base URLs, etc.).
   - Initialization actions (e.g. executing Mongo dumps).
@@ -106,40 +106,44 @@ var cloudStorage = builder.AddCloudStorage("cloud-storage")
 
 var mongo = builder.AddMongoReplicaSet("mongo")
     .WithPrimaryHealthCheck()
-    .WithDumps(dumps);
+    .WithDump(databaseName: "TestDatabase", collectionName: "TestCollection", quantity: 100, faker: faker);
 
 var firestore = builder.AddGcpFirestore("gcp-firestore")
-    .WithFirestoreConfigs(firestoreConfig);
+    .WithProject(projectId: "my-gcp-project-id");
 
 var bigQuery = builder.AddGcpBigQuery("gcp-bigquery")
-    .WithBigQueryConfigs(new BigQueryConfig("test-project", "test_dataset"))
-    .WithDataSeed("./bigquery-data/dump.yaml");
-
-var pubSubConfig = new PubSubConfig("test-project", new MessageConfig("events", "api-events", "/events")
-{
-    PushEndpointReference = api.GetEndpoint("http"),
-});
+    .WithProject(projectId: "test-project", dataset: "test_dataset")
+    .WithDataSeed(yamlFilePath: "./bigquery-data/dump.yaml");
 
 var pubSub = builder.AddGcpPubSub("gcp-pubsub")
-    .WithPubSubConfigs(pubSubConfig);
+    .WithProject(projectId: "test-project", project => project
+        .WithTopic(name: "events", topic => topic
+            .WithSubscription(name: "api-events", subscription => subscription
+                .WithPushEndpoint(endpoint: api.GetEndpoint("http"), route: "/events"))));
 
 api.WithReference(pubSub)
     .WaitFor(pubSub);
 
 var bigtable = builder.AddGcpBigtable("bigtable")
-    .WithBigtableConfigs(new BigtableConfig("test-project", "dev-instance",
-        new BigtableTableConfig("users", "profile")));
+    .WithInstance(projectId: "test-project", instanceId: "dev-instance", instance => instance
+        .WithTable(tableId: "users", table => table
+            .WithColumnFamily(name: "profile")));
 api.WithReference(bigtable).WaitForInitialization(bigtable);
 
 var spanner = builder.AddGcpSpanner("spanner")
-    .WithSpannerConfigs(spannerConfig);
+    .WithDatabase(
+        projectId: "test-project",
+        instanceId: "dev-instance",
+        databaseId: "dev-db",
+        ddlStatements: "CREATE TABLE Users (UserId STRING(36) NOT NULL) PRIMARY KEY (UserId)");
 
 var mailpit = builder.AddMailpit("mailpit");
 
 var rabbitMQ = builder.AddRabbitMQ("rabbitmq")
-    .WithExchanges([new ExchangeConfig("test-exchange", "topic")])
-    .WithQueues([new QueueConfig(Name: "test-queue", ExchangeName: "test-exchange", RoutingKey: "test.*")])
-    .WithDataVolume("rabbit-mq");
+    .WithExchange(name: "test-exchange", type: "topic")
+    .WithQueue(name: "test-queue", queue => queue
+        .WithBinding(exchangeName: "test-exchange", routingKey: "test.*"))
+    .WithDataVolume(volumeName: "rabbit-mq");
 
 var redis = builder.AddRedis("redis")
     .WithTcpHealthCheck()
@@ -149,9 +153,13 @@ var redis = builder.AddRedis("redis")
 var gotenberg = builder.AddGotenberg("gotenberg", port: 3000);
 
 var keycloak = builder.AddKeycloak("keycloak")
-    .WithAdminCredentials("admin", "Admin@123")
-    .WithSeeds([new MyAppRealm()])
-    .WithDataVolume("key-cloak-data");
+    .WithAdminCredentials(username: "admin", password: "Admin@123")
+    .WithRealm(realmName: "my-app", realm => realm
+        .WithRole(name: "admin", description: "Full access")
+        .WithClient(clientId: "my-api", client => client
+            .WithSecret(secret: "api-secret-1234")
+            .WithServiceAccounts(enabled: true)))
+    .WithDataVolume(volumeName: "key-cloak-data");
 
 var wireMock = builder.AddWireMock("wireMock", port: 7070, configure: (server) => {
     server.Endpoint("/api/test")
@@ -174,16 +182,16 @@ api.WithVaultAppRole(vault, "orders-api").WaitFor(vault);
 
 var solace = builder.AddSolace("solace")
     .WithCredentials("admin")
-    .WithQueues(new SolaceQueueConfig("orders-in", "orders/>"))
+    .WithQueue("orders-in", "orders/>")
     .WithDataVolume("solace-data");
 api.WithReference(solace).WaitFor(solace);
 
 await builder.Build().RunAsync().ConfigureAwait(false);
 ```
 
-You can configure MongoDB dumps with `WithDumps` before or after `WithReference`. By default, dumps run once when the project from the first `WithReference` call becomes ready. If startup requires populated data, use `api.WithReference(mongo).WaitForDumps(mongo)`: this waits for a writable primary and shared dump completion before starting the consumer. The playground uses this option. See the [MongoDB helper documentation](src/MVFC.Aspire.Helpers.Mongo/README.md#quick-aspire-usage-apphost).
+You can configure MongoDB dumps with `WithDump` or `WithUpsertDump` before or after `WithReference`. By default, dumps run once when the project from the first `WithReference` call becomes ready. If startup requires populated data, use `api.WithReference(mongo).WaitForDumps(mongo)`: this waits for a writable primary and shared dump completion before starting the consumer. The playground uses this option. See the [MongoDB helper documentation](src/MVFC.Aspire.Helpers.Mongo/README.md#quick-aspire-usage-apphost).
 
-Default images for Cloud Storage, BigQuery, Firestore, Pub/Sub/UI, Bigtable, Spanner, Mailpit, MongoDB, Redis and Redis Commander are pinned to tested SHA256 digests, with existing image overrides preserved. Read [runtime contracts and platform evolution](docs/runtime-contracts.md) for readiness guarantees and emulator limitations. Package assets use Aspire **13.6.5 on .NET 9** and **17.0.2 on .NET 10/11**. The playground uses `Microsoft.NET.Sdk`, `Aspire.Hosting.Dotnet` and `AddDotnetProject`. Existing `ProjectResource` signatures remain available; generic consumer overloads also support the new project model. Package compatibility validation remains optional and outside CI/CD.
+Default images for Cloud Storage, BigQuery, Firestore, Pub/Sub/UI, Bigtable, Spanner, Mailpit, MongoDB, Redis and Redis Commander are pinned to tested SHA256 digests, with existing image overrides preserved. Package assets use Aspire **13.6.5 on .NET 9** and **17.0.2 on .NET 10/11**. The playground uses `Microsoft.NET.Sdk`, `Aspire.Hosting.Dotnet` and `AddDotnetProject`. Existing `ProjectResource` signatures remain available; generic consumer overloads also support the new project model. Package compatibility validation remains optional and outside CI/CD.
 
 ### Migration to version 13
 

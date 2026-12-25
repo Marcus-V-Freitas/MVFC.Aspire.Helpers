@@ -23,7 +23,7 @@ Running Solace Event Broker locally usually requires:
 `MVFC.Aspire.Helpers.Solace` wraps this into a fluent API:
 
 - `AddSolace(...)` configures the broker with required shared memory, file descriptor limits, and health check.
-- `WithQueues(...)` declares durable queues and topic subscriptions provisioned automatically via SEMP v2.
+- `WithQueue(...)` declares durable queues and topic subscriptions provisioned automatically via SEMP v2.
 - `WithCredentials(...)` sets the `admin` management password.
 - `project.WithReference(solace)` injects the SMF messaging address (`tcp://host:port`).
 
@@ -58,9 +58,9 @@ using MVFC.Aspire.Helpers.Solace;
 var builder = DistributedApplication.CreateBuilder(args);
 
 var solace = builder.AddSolace("solace")
-    .WithCredentials("admin")
-    .WithQueues(new SolaceQueueConfig("orders-in", "orders/>"))
-    .WithDataVolume("solace-data");
+    .WithCredentials(password: "admin")
+    .WithQueue(name: "orders-in", topics: "orders/>")
+    .WithDataVolume(volumeName: "solace-data");
 
 builder.AddDotnetProject("api", "../MyApi/MyApi.csproj")
     .WithReference(solace)
@@ -117,16 +117,9 @@ sequenceDiagram
 | Method | Description |
 | --- | --- |
 | `WithCredentials(password)` | Sets the password for the `admin` management user. |
-| `WithQueues(queues...)` | Declares durable queues and their topic subscriptions in the `default` message VPN. |
+| `WithQueue(name, topics...)` | Declares a durable queue and its topic subscriptions (wildcards such as `orders/>` are supported) in the `default` message VPN. |
 | `WithDataVolume(volumeName)` | Persists broker configuration and messages at `/var/lib/solace`. |
 | `WithReference(solace)` | Injects `ConnectionStrings:<name>` containing `tcp://<host>:<port>`. |
-
-## `SolaceQueueConfig`
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `Name` | `string` | Queue name created in the `default` message VPN. |
-| `Topics` | `IReadOnlyList<string>` | Topic subscriptions (wildcards such as `orders/>` are supported). |
 
 ## Connection string format
 

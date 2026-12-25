@@ -13,7 +13,7 @@ namespace MVFC.Aspire.Helpers.GcpPubSub.Models;
 /// <param name="PushEndpoint">
 /// (Optional) HTTP route for push message delivery, combined with PushEndpointReference. If not provided, the subscription will be pull-based.
 /// </param>
-public sealed record class MessageConfig(
+internal sealed record class MessageConfig(
     string TopicName,
     string? SubscriptionName = null,
     string? PushEndpoint = null)

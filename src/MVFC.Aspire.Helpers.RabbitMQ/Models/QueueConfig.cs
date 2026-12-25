@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.RabbitMQ.Models;
+namespace MVFC.Aspire.Helpers.RabbitMQ.Models;
 
 /// <summary>
 /// RabbitMQ queue configuration.
@@ -10,7 +10,7 @@
 /// <param name="AutoDelete">Whether the queue should be auto-deleted when unused</param>
 /// <param name="DeadLetterExchange">Dead letter exchange name</param>
 /// <param name="MessageTTL">Message time-to-live in milliseconds</param>
-public sealed record QueueConfig(
+internal sealed record QueueConfig(
     string Name,
     string? ExchangeName = null,
     string? RoutingKey = null,

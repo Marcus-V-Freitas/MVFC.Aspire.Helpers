@@ -34,7 +34,7 @@ With .NET Aspire you can already model a MongoDB container, but you still have t
 `MVFC.Aspire.Helpers.Mongo` wraps these concerns into a focused API:
 
 - `AddMongoReplicaSet(...)` to get a ready‑to‑use Replica Set container.
-- Fluent methods like `WithDumps(...)` and `WithDataVolume(...)`.
+- Fluent methods like `WithDump(...)`, `WithUpsertDump(...)`, and `WithDataVolume(...)`.
 - `project.WithReference(mongo)` to inject the connection string and register automatic dump execution.
 
 ## Overview
@@ -91,40 +91,31 @@ using Aspire.Hosting;
 using Bogus;
 using MongoDB.Bson;
 using MVFC.Aspire.Helpers.Mongo;
-using MVFC.Aspire.Helpers.Mongo.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-IReadOnlyCollection<IMongoClassDump> dumps =
-[
-    new MongoClassDump<BsonDocument>(
-        DatabaseName: "TestDatabase",
-        CollectionName: "TestCollection",
-        Quantity: 100,
-        Faker: new Faker<BsonDocument>()
-            .CustomInstantiator(f => new BsonDocument
-            {
-                ["name"] = f.Person.FullName,
-                ["email"] = f.Person.Email,
-            }))
-];
+var faker = new Faker<BsonDocument>()
+    .CustomInstantiator(f => new BsonDocument
+    {
+        ["name"] = f.Person.FullName,
+        ["email"] = f.Person.Email,
+    });
 
 var mongo = builder.AddMongoReplicaSet("mongo")
     .WithPrimaryHealthCheck()
-    .WithDataVolume("mongo-data");
+    .WithDump(databaseName: "TestDatabase", collectionName: "TestCollection", quantity: 100, faker: faker)
+    .WithDataVolume(volumeName: "mongo-data");
 
 builder.AddDotnetProject("api-example", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj")
        .WithReference(mongo)
        .WaitForDumps(mongo);
-
-mongo.WithDumps(dumps);
 
 await builder.Build().RunAsync();
 ```
 
 You can configure dumps, references and `WaitForDumps` in any order during AppHost configuration. `WaitForDumps(mongo)` adds primary readiness and waits for shared dump completion before starting the consumer. Concurrent consumers share the result; a failed or canceled execution is not automatically replayed. Canceling a waiting consumer does not cancel shared work started by the wait; AppHost shutdown does.
 
-Without `WaitForDumps`, `WithReference(mongo)` retains the existing behavior: dumps run when the project from the first reference becomes ready. The sequence diagram below describes that legacy flow. Use the explicit wait when seeds are required during startup. See [runtime contracts](../../docs/runtime-contracts.md) for partial writes and persistence constraints.
+Without `WaitForDumps`, `WithReference(mongo)` retains the existing behavior: dumps run when the project from the first reference becomes ready. The sequence diagram below describes that legacy flow. Use the explicit wait when seeds are required during startup.
 
 What this setup gives you:
 
@@ -156,21 +147,22 @@ sequenceDiagram
 | Method                        | Description                                         |
 | ----------------------------- | --------------------------------------------------- |
 | `WithDockerImage(image, tag)` | Overrides the Docker image used.                    |
-| `WithDumps(dumps)`            | Configures data dumps to execute on initialization. |
+| `WithDump(databaseName, collectionName, quantity, faker)`       | Appends a document-insert dump executed on initialization (repeated calls accumulate). |
+| `WithUpsertDump(databaseName, collectionName, quantity, faker)` | Appends an idempotent upsert-by-`_id` dump executed on initialization (repeated calls accumulate). |
 | `WithPrimaryHealthCheck()` | Opts into writable-primary checks with a three-second probe deadline; consumers still need `WaitFor(mongo)`. |
 | `WaitForDumps(mongo)` | Called on the consumer: waits for a writable primary and shared dump completion. |
 | `WithDataVolume(volumeName)`  | Enables persistence with a Docker volume.           |
 
 ## Populating sample data
 
-`MongoClassDump<T>` is a class used to facilitate the automatic insertion of sample data into MongoDB collections during environment initialization. It acts as a **template** to populate the database with fake documents, useful for local testing and development.
+`WithDump<T>(databaseName, collectionName, quantity, faker)` appends generated sample documents into MongoDB collections during environment initialization. Repeated calls accumulate dumps in declaration order.
 
 **Main parameters:**
 
-- `DatabaseName`: Database name.
-- `CollectionName`: Collection name.
-- `Quantity`: Number of documents.
-- `Faker`: Data generator (for example, using the **Bogus** library with the `Faker` class).
+- `databaseName`: Database name.
+- `collectionName`: Collection name.
+- `quantity`: Number of documents.
+- `faker`: Data generator (for example, using the **Bogus** library with `Faker<T>`).
 
 ## Configuration options
 
@@ -200,7 +192,7 @@ sequenceDiagram
 
 ## Default image
 
-The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest. See [runtime contracts](../../docs/runtime-contracts.md) for image maintenance, readiness and emulator limitations.
+The default image is pinned to a tested SHA256 digest. Select another image/tag with `WithDockerImage(image, tag)` or Aspire image methods; the override clears the previous digest.
 
 ## Requirements
 
@@ -216,20 +208,16 @@ Apache-2.0
 
 ## Repeatable seeds
 
-`MongoClassDump<T>` retains its append behavior. Opt into `MongoUpsertDump<T>` through the same `WithDumps` API to replace or insert documents by their serialized `_id`:
+`WithDump<T>` retains its append behavior. Opt into `WithUpsertDump<T>` to replace or insert documents by their serialized `_id`:
 
 ```csharp
-var dump = new MongoUpsertDump<BsonDocument>(
-    DatabaseName: "catalog",
-    CollectionName: "items",
-    Quantity: 1,
-    Faker: new Faker<BsonDocument>().CustomInstantiator(_ => new BsonDocument
-    {
-        ["_id"] = "default-item",
-        ["name"] = "Default item",
-    }));
+var faker = new Faker<BsonDocument>().CustomInstantiator(_ => new BsonDocument
+{
+    ["_id"] = "default-item",
+    ["name"] = "Default item",
+});
 
-mongo.WithDumps(dump);
+mongo.WithUpsertDump("catalog", "items", quantity: 1, faker);
 ```
 
 Supply stable, non-null identities. Missing/null IDs and duplicate IDs within a batch are rejected before writing. Reexecution replaces the complete document; it does not delete documents absent from the batch. A canceled or failed batch may leave partial writes; rerun with the same IDs to reconcile. MongoDB's unique `_id` index prevents duplicate identities; other unique constraints can still reject writes. Concurrent updates to the same ID have last-writer semantics.

@@ -46,8 +46,24 @@ public static class SolaceExtensions
         return builder;
     }
 
+    /// <summary>Creates a durable queue in the default message VPN.</summary>
+    /// <param name="builder">Solace resource builder.</param>
+    /// <param name="name">Queue name.</param>
+    /// <param name="topics">Topic subscriptions; wildcards such as orders/&gt; are supported.</param>
+    public static IResourceBuilder<SolaceResource> WithQueue(
+        this IResourceBuilder<SolaceResource> builder,
+        string name,
+        params string[] topics)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(topics);
+
+        return builder.WithQueues(new SolaceQueueConfig(name, topics));
+    }
+
     /// <summary>Creates durable queues in the default message VPN.</summary>
-    public static IResourceBuilder<SolaceResource> WithQueues(
+    internal static IResourceBuilder<SolaceResource> WithQueues(
         this IResourceBuilder<SolaceResource> builder, params IReadOnlyList<SolaceQueueConfig> queues)
     {
         ArgumentNullException.ThrowIfNull(builder);

@@ -30,7 +30,7 @@ Com o .NET Aspire você pode definir containers, mas ainda precisa:
 O `MVFC.Aspire.Helpers.GcpFirestore` fornece:
 
 - `AddGcpFirestore(...)` para iniciar o emulador.
-- `WithFirestoreConfigs(...)` para descrever configurações de projeto via código.
+- `WithProject(...)` para declarar IDs de projeto de forma fluente.
 - `WithReference(...)` para ligar projetos ao emulador e injetar configurações de conexão automaticamente.
 
 ## Visão Geral
@@ -77,15 +77,11 @@ Os comandos e exemplos com `AddDotnetProject` usam um AppHost .NET 10/11 com Asp
 ```csharp
 using Aspire.Hosting;
 using MVFC.Aspire.Helpers.GcpFirestore;
-using MVFC.Aspire.Helpers.GcpFirestore.Models;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-var firestoreConfig = new FirestoreConfig(
-    projectId: "test-project");
-
 var firestore = builder.AddGcpFirestore("gcp-firestore")
-                       .WithFirestoreConfigs(firestoreConfig);
+                       .WithProject(projectId: "test-project");
 
 builder.AddDotnetProject("api-exemplo", "../MVFC.Aspire.Helpers.Playground.Api/MVFC.Aspire.Helpers.Playground.Api.csproj")
        .WithReference(firestore)
@@ -96,7 +92,7 @@ await builder.Build().RunAsync();
 
 ## Configuração de Recursos Emulados
 
-### `FirestoreConfig`
+### `WithProject(projectId)`
 
 | Parâmetro   | Tipo   | Padrão | Descrição                               |
 | ----------- | ------ | ------ | --------------------------------------- |
@@ -123,13 +119,13 @@ sequenceDiagram
 ## Métodos Públicos
 
 - `AddGcpFirestore` – adiciona o container do emulador.
-- `WithFirestoreConfigs` – configura project IDs.
+- `WithProject` – adiciona um ID de projeto GCP (chamadas repetidas acumulam).
 - `WithDockerImage` – substitui a imagem Docker usada pelo recurso.
 - `WithReference` – liga projetos ao emulador e configura a variável de ambiente `FIRESTORE_EMULATOR_HOST` automaticamente.
 
 ## Imagem padrão
 
-A imagem padrão é fixada por digest SHA256 testado. Para selecionar outra imagem/tag, use `WithDockerImage(image, tag)` ou os métodos de imagem do Aspire; a sobrescrita remove o digest anterior. Consulte os [contratos de execução](../../docs/runtime-contracts.pt-BR.md) para política de atualização, prontidão e limites dos emuladores.
+A imagem padrão é fixada por digest SHA256 testado. Para selecionar outra imagem/tag, use `WithDockerImage(image, tag)` ou os métodos de imagem do Aspire; a sobrescrita remove o digest anterior.
 
 ## Requisitos
 

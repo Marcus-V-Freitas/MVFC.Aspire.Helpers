@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Tests.Unit.GcpBigtable;
+namespace MVFC.Aspire.Helpers.Tests.Unit.GcpBigtable;
 
 public sealed class BigtableConfigurationValidatorTests
 {
@@ -19,41 +19,41 @@ public sealed class BigtableConfigurationValidatorTests
         tables.Values.Single().Should().BeEquivalentTo("first", "second");
     }
 
-    public static TheoryData<BigtableConfig[], BigtableSeed[]> InvalidDeclarations => new()
+    public static TheoryData<object, object> InvalidDeclarations => new()
     {
-        { [null!], [] },
-        { [new("", "instance")], [] },
-        { [new("project", "bad/id")], [] },
-        { [new("-project", "instance")], [] },
-        { [new("project", "instance", null!)], [] },
-        { [new("project", "instance", new BigtableTableConfig(new string('t', 51)))], [] },
-        { [new("project", "instance", new BigtableTableConfig("table", null!))], [] },
-        { [new("project", "instance", new BigtableTableConfig("table", new string('f', 65)))], [] },
-        { [new("project", "instance", new BigtableTableConfig("table", "!bad"))], [] },
-        { ValidConfigs(), [null!] },
-        { ValidConfigs(), [new("project", "instance", "missing")] },
-        { ValidConfigs(), [new("project", "instance", "table", null!)] },
-        { ValidConfigs(), [Seed(null!)] },
-        { ValidConfigs(), [Seed(new BigtableSeedRow(null!))] },
-        { ValidConfigs(), [Seed(new BigtableSeedRow(ByteString.Empty))] },
-        { ValidConfigs(), [Seed(new BigtableSeedRow(ByteString.CopyFrom(new byte[4097])))] },
-        { ValidConfigs(), [Seed(new BigtableSeedRow(ByteString.CopyFromUtf8("key"), null!))] },
-        { ValidConfigs(), [Seed(Row(null!))] },
-        { ValidConfigs(), [Seed(Row(new("family", null!, ByteString.Empty)))] },
-        { ValidConfigs(), [Seed(Row(new("family", ByteString.Empty, null!)))] },
-        { ValidConfigs(), [Seed(Row(new("missing", ByteString.Empty, ByteString.Empty)))] },
-        { ValidConfigs(), [Seed(Row(new("family", ByteString.Empty, ByteString.Empty, -1000)))] },
-        { ValidConfigs(), [Seed(Row(new("family", ByteString.Empty, ByteString.Empty, 1)))] },
-        { ValidConfigs(), [Seed(Row(new("family", ByteString.Empty, ByteString.Empty))),
-            Seed(Row(new("family", ByteString.Empty, ByteString.CopyFromUtf8("conflict"))))] },
+        { new BigtableConfig[] { null! }, Array.Empty<BigtableSeed>() },
+        { new BigtableConfig[] { new("", "instance") }, Array.Empty<BigtableSeed>() },
+        { new BigtableConfig[] { new("project", "bad/id") }, Array.Empty<BigtableSeed>() },
+        { new BigtableConfig[] { new("-project", "instance") }, Array.Empty<BigtableSeed>() },
+        { new BigtableConfig[] { new("project", "instance", null!) }, Array.Empty<BigtableSeed>() },
+        { new BigtableConfig[] { new("project", "instance", new BigtableTableConfig(new string('t', 51))) }, Array.Empty<BigtableSeed>() },
+        { new BigtableConfig[] { new("project", "instance", new BigtableTableConfig("table", null!)) }, Array.Empty<BigtableSeed>() },
+        { new BigtableConfig[] { new("project", "instance", new BigtableTableConfig("table", new string('f', 65))) }, Array.Empty<BigtableSeed>() },
+        { new BigtableConfig[] { new("project", "instance", new BigtableTableConfig("table", "!bad")) }, Array.Empty<BigtableSeed>() },
+        { ValidConfigs(), new BigtableSeed[] { null! } },
+        { ValidConfigs(), new BigtableSeed[] { new("project", "instance", "missing") } },
+        { ValidConfigs(), new BigtableSeed[] { new("project", "instance", "table", null!) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(null!) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(new BigtableSeedRow(null!)) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(new BigtableSeedRow(ByteString.Empty)) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(new BigtableSeedRow(ByteString.CopyFrom(new byte[4097]))) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(new BigtableSeedRow(ByteString.CopyFromUtf8("key"), null!)) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(Row(null!)) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(Row(new("family", null!, ByteString.Empty))) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(Row(new("family", ByteString.Empty, null!))) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(Row(new("missing", ByteString.Empty, ByteString.Empty))) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(Row(new("family", ByteString.Empty, ByteString.Empty, -1000))) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(Row(new("family", ByteString.Empty, ByteString.Empty, 1))) } },
+        { ValidConfigs(), new BigtableSeed[] { Seed(Row(new("family", ByteString.Empty, ByteString.Empty))),
+            Seed(Row(new("family", ByteString.Empty, ByteString.CopyFromUtf8("conflict")))) } },
     };
 
     [Theory]
     [MemberData(nameof(InvalidDeclarations))]
-    public void GetTables_ShouldRejectInvalidDeclarationsBeforeMutation(BigtableConfig[] configs, BigtableSeed[] seeds)
+    public void GetTables_ShouldRejectInvalidDeclarationsBeforeMutation(object configs, object seeds)
     {
         // Arrange & Act
-        var act = () => BigtableConfigurationValidator.GetTables(configs, seeds);
+        var act = () => BigtableConfigurationValidator.GetTables((BigtableConfig[])configs, (BigtableSeed[])seeds);
 
         // Assert
         act.Should().Throw<ArgumentException>();

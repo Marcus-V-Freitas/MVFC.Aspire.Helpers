@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Mongo.Models;
+namespace MVFC.Aspire.Helpers.Mongo.Models;
 
 /// <summary>
 /// Represents a MongoDB collection "dump" containing information about the database,
@@ -11,7 +11,7 @@
 /// <param name="CollectionName">MongoDB collection name associated with the dump.</param>
 /// <param name="Quantity">Number of documents to be generated in the dump.</param>
 /// <param name="Faker">Fake data generator instance (<see cref="Faker{T}"/>) for creating the documents.</param>
-public record class MongoClassDump<T>(
+internal record class MongoClassDump<T>(
     string DatabaseName,
     string CollectionName,
     int Quantity,

@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Mongo.Models;
+namespace MVFC.Aspire.Helpers.Mongo.Models;
 
 /// <summary>
 /// Replaces or inserts generated documents by their serialized, stable MongoDB _id.
@@ -10,7 +10,7 @@
 /// <param name="CollectionName">Target collection.</param>
 /// <param name="Quantity">Number of documents to generate.</param>
 /// <param name="Faker">Generator that must supply the same identities on repeated executions.</param>
-public sealed record MongoUpsertDump<T>(
+internal sealed record MongoUpsertDump<T>(
     string DatabaseName,
     string CollectionName,
     int Quantity,
