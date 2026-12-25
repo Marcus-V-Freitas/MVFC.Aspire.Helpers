@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Tests.Integration.HttpClients;
+namespace MVFC.Aspire.Helpers.Tests.Integration.HttpClients;
 
 internal interface IPlaygroundApiClient
 {
@@ -88,4 +88,44 @@ internal interface IPlaygroundApiClient
 
     [Get("/api/bigquery/users")]
     internal Task<ApiResponse<string>> GetBigQueryUsersAsync();
+
+    // Vault
+    [Get("/api/vault")]
+    internal Task<ApiResponse<string>> GetVaultStatusAsync();
+
+    [Get("/api/vault/secrets/{**path}")]
+    internal Task<ApiResponse<string>> GetVaultSecretAsync(string path);
+
+    // IBM MQ
+    [Get("/api/ibm-mq")]
+    internal Task<ApiResponse<string>> GetIbmMqStatusAsync();
+
+    [Post("/api/ibm-mq/messages/{queueName}")]
+    [Headers("Content-Type: application/json")]
+    internal Task<ApiResponse<string>> PublishIbmMqMessageAsync(string queueName, [Body] JsonNode requestBody);
+
+    [Get("/api/ibm-mq/messages/{queueName}")]
+    internal Task<ApiResponse<string>> ConsumeIbmMqMessageAsync(string queueName);
+
+    // Solace
+    [Get("/api/solace")]
+    internal Task<ApiResponse<string>> GetSolaceStatusAsync();
+
+    [Post("/api/solace/messages/{**topic}")]
+    [Headers("Content-Type: application/json")]
+    internal Task<ApiResponse<string>> PublishSolaceMessageAsync(string topic, [Body] JsonNode requestBody);
+
+    [Get("/api/solace/queues/{queueName}")]
+    internal Task<ApiResponse<string>> ConsumeSolaceMessageAsync(string queueName);
+
+    // Db2
+    [Get("/api/db2")]
+    internal Task<ApiResponse<string>> GetDb2StatusAsync();
+
+    [Post("/api/db2/orders")]
+    [Headers("Content-Type: application/json")]
+    internal Task<ApiResponse<string>> CreateDb2OrderAsync([Body] JsonNode requestBody);
+
+    [Get("/api/db2/orders")]
+    internal Task<ApiResponse<string>> GetDb2OrdersAsync();
 }

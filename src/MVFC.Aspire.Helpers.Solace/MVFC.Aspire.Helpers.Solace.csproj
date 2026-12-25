@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net9.0;net10.0;net11.0</TargetFrameworks>
+    <IsAspireSharedProject>true</IsAspireSharedProject>
+    <Authors>Marcus Vinicius de Freitas Costa</Authors>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://www.nuget.org/packages/MVFC.Aspire.Helpers.Solace</PackageProjectUrl>
+    <PackageTags>aspire;dotnet;helpers;solace;pubsub;messaging;semp;csharp;net;microservicos</PackageTags>
+    <RepositoryUrl>https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/tree/main/src/MVFC.Aspire.Helpers.Solace</RepositoryUrl>
+    <Description>Helpers para Solace Event Broker (Standard) em projetos .NET Aspire, com provisionamento automático de filas duráveis e assinaturas de tópicos via SEMP v2.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="icon.png" Pack="true" PackagePath="" />
+    <None Include="README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting" />
+  </ItemGroup>
+
+</Project>

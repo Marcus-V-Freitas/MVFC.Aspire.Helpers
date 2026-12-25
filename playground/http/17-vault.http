@@ -1,0 +1,23 @@
+# @import ./variables.http
+
+### Autenticacao AppRole no HashiCorp Vault
+# @name vaultReady
+GET {{apiUrl}}/api/vault
+
+?? status == 200
+{{
+  test("Vault conectado via AppRole", () => {
+    require("assert").strictEqual(response.parsedBody.status, "Connected");
+  });
+}}
+
+### Ler segredo KV v2 provisionado no startup
+# @name vaultSeedSecret
+GET {{apiUrl}}/api/vault/secrets/orders/api
+
+?? status == 200
+{{
+  test("Segredo orders/api contem ApiKey", () => {
+    require("assert").strictEqual(response.parsedBody.ApiKey, "dev-key");
+  });
+}}

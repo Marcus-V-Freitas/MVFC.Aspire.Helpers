@@ -1,4 +1,4 @@
-﻿# MVFC.Aspire.Helpers.WireMock
+# MVFC.Aspire.Helpers.WireMock
 
 > 🇺🇸 [Read in English](README.md)
 
@@ -197,7 +197,7 @@ await builder.Build().RunAsync();
 ## Requisitos
 
 - .NET 9, 10 ou 11
-- Aspire.Hosting 13.6.5 no .NET 9; Aspire.Hosting 17.0.0 no .NET 10/11. Exemplos de AppHost usam `Aspire.Hosting.Dotnet` 17 e `AddDotnetProject`; AppHosts .NET 9 mantêm o modelo `ProjectResource`.
+- Aspire.Hosting 13.6.5 no .NET 9; Aspire.Hosting 17.0.2 no .NET 10/11. Exemplos de AppHost usam `Aspire.Hosting.Dotnet` 17 e `AddDotnetProject`; AppHosts .NET 9 mantêm o modelo `ProjectResource`.
 - Docker em execução
 - WireMock.Net.minimal >= 2.35.0
 

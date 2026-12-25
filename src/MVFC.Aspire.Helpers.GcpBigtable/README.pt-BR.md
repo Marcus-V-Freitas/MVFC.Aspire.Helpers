@@ -1,4 +1,4 @@
-﻿# MVFC.Aspire.Helpers.GcpBigtable
+# MVFC.Aspire.Helpers.GcpBigtable
 
 > 🇺🇸 [Read in English](README.md)
 
@@ -41,7 +41,7 @@ A imagem padrão é `gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators`,
 dotnet add package MVFC.Aspire.Helpers.GcpBigtable
 ```
 
-Os assets atendem .NET 9, 10 e 11. O .NET 9 usa Aspire 13.6.5; .NET 10/11 usam Aspire 17. O AppHost moderno com projetos por caminho também referencia `Aspire.Hosting.Dotnet` 17.0.0. Consulte a [matriz de compatibilidade](../../docs/runtime-contracts.pt-BR.md).
+Os assets atendem .NET 9, 10 e 11. O .NET 9 usa Aspire 13.6.5; .NET 10/11 usam Aspire 17. O AppHost moderno com projetos por caminho também referencia `Aspire.Hosting.Dotnet` 17.0.2. Consulte a [matriz de compatibilidade](../../docs/runtime-contracts.pt-BR.md).
 
 ## Uso
 
@@ -93,6 +93,19 @@ var row = await client.ReadRowAsync(table, "alice");
 Cada consumidor pode usar um endpoint pela variável do SDK. Referenciar um segundo emulador no mesmo consumidor lança erro para evitar substituição silenciosa. Vários consumidores podem compartilhar um emulador. Para acessar vários emuladores na mesma aplicação, configure clientes separados explicitamente pelas conexões nomeadas, sem usar essa sobrecarga de referência baseada em ambiente.
 
 ## Prontidão, cancelamento e semântica do seed
+
+```mermaid
+sequenceDiagram
+    participant Aspire as .NET Aspire
+    participant Bigtable as Emulador Bigtable
+    participant App as Consumidor
+
+    Aspire->>Bigtable: Sobe contêiner (porta 8086)
+    Bigtable-->>Aspire: Health check TCP pronto
+    Aspire->>Bigtable: Cria tabelas e famílias de colunas ausentes
+    Aspire->>Bigtable: Grava linhas de seed binárias em lotes (até 100)
+    Aspire->>App: Libera WaitForInitialization com BIGTABLE_EMULATOR_HOST
+```
 
 `WaitFor(bigtable)` verifica somente TCP. `WithReference` fornece configuração sem adicionar espera de inicialização. `WaitForInitialization(bigtable)` adiciona a dependência e exige a conclusão bem-sucedida da inicialização. Ela também começa quando o emulador fica pronto, mesmo sem consumidores. Evite ciclos entre o emulador e um consumidor que espera por ele.
 

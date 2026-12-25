@@ -1,4 +1,4 @@
-﻿global using System.Net;
+global using System.Net;
 global using Google.Protobuf;
 global using MVFC.Aspire.Helpers.GcpBigtable;
 global using MVFC.Aspire.Helpers.GcpBigtable.Models;
@@ -32,3 +32,7 @@ global using MVFC.Aspire.Helpers.GcpFirestore;
 global using MVFC.Aspire.Helpers.GcpFirestore.Models;
 global using MVFC.Aspire.Helpers.GcpBigQuery;
 global using MVFC.Aspire.Helpers.GcpBigQuery.Models;
+global using MVFC.Aspire.Helpers.Vault;
+global using MVFC.Aspire.Helpers.IbmMQ;
+global using MVFC.Aspire.Helpers.Solace;
+global using MVFC.Aspire.Helpers.Db2;

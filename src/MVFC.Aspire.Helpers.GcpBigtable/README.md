@@ -1,4 +1,4 @@
-﻿# MVFC.Aspire.Helpers.GcpBigtable
+# MVFC.Aspire.Helpers.GcpBigtable
 
 > 🇧🇷 [Leia em Português](README.pt-BR.md)
 
@@ -41,7 +41,7 @@ The default is `gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators`, pinn
 dotnet add package MVFC.Aspire.Helpers.GcpBigtable
 ```
 
-Library assets target .NET 9, 10 and 11. .NET 9 uses Aspire 13.6.5; .NET 10/11 use Aspire 17. A modern path-based AppHost also references `Aspire.Hosting.Dotnet` 17.0.0. See the [compatibility matrix](../../docs/runtime-contracts.md).
+Library assets target .NET 9, 10 and 11. .NET 9 uses Aspire 13.6.5; .NET 10/11 use Aspire 17. A modern path-based AppHost also references `Aspire.Hosting.Dotnet` 17.0.2. See the [compatibility matrix](../../docs/runtime-contracts.md).
 
 ## Usage
 
@@ -93,6 +93,19 @@ var row = await client.ReadRowAsync(table, "alice");
 Each consumer can use one SDK environment endpoint; referencing a second emulator from the same consumer throws rather than silently replacing the first. Multiple consumers may reference the same emulator. To access multiple emulators from one application, configure separate clients explicitly from named connections rather than using this environment-based `WithReference` overload.
 
 ## Readiness, cancellation and seed semantics
+
+```mermaid
+sequenceDiagram
+    participant Aspire as .NET Aspire
+    participant Bigtable as Bigtable Emulator
+    participant App as Consumer
+
+    Aspire->>Bigtable: Start container (port 8086)
+    Bigtable-->>Aspire: TCP health check ready
+    Aspire->>Bigtable: Create missing tables and column families
+    Aspire->>Bigtable: Write binary seed rows in batches (up to 100)
+    Aspire->>App: Release WaitForInitialization with BIGTABLE_EMULATOR_HOST
+```
 
 `WaitFor(bigtable)` proves TCP readiness only. `WithReference` supplies configuration and does not add a startup wait. `WaitForInitialization(bigtable)` adds the dependency and requires successful initialization. Initialization also starts when the emulator becomes ready, even without consumers. Never create a dependency cycle between the emulator and a waiting consumer.
 

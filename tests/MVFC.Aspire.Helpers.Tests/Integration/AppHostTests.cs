@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Tests.Integration;
+namespace MVFC.Aspire.Helpers.Tests.Integration;
 
 public sealed class AppHostTests(AppHostFixture fixture) : IClassFixture<AppHostFixture>
 {
@@ -824,6 +824,132 @@ public sealed class AppHostTests(AppHostFixture fixture) : IClassFixture<AppHost
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.Should().ContainKey("Access-Control-Allow-Origin");
+    }
+
+    #endregion
+
+    #region Vault
+
+    [Fact]
+    public async Task Vault_Status_ShouldReturnOk()
+    {
+        // Arrange & Act
+        using var response = await _fixture.PlaygroundApi.GetVaultStatusAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Should().Contain("Connected");
+    }
+
+    [Fact]
+    public async Task Vault_ReadSeededSecret_ShouldReturnApiKey()
+    {
+        // Arrange & Act
+        using var response = await _fixture.PlaygroundApi.GetVaultSecretAsync("orders/api");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        JsonNode.Parse(response.Content!)!["ApiKey"]!.GetValue<string>().Should().Be("dev-key");
+    }
+
+    #endregion
+
+    #region Solace
+
+    [Fact]
+    public async Task Solace_Status_ShouldReturnOk()
+    {
+        // Arrange & Act
+        using var response = await _fixture.PlaygroundApi.GetSolaceStatusAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Should().Contain("Connected");
+    }
+
+    [Fact]
+    public async Task Solace_PublishAndConsume_ShouldDeliverMessageToSubscribedQueue()
+    {
+        // Arrange
+        var payload = $"solace-{Guid.NewGuid():N}";
+        var body = new JsonObject { ["message"] = payload };
+
+        // Act
+        using var publish = await _fixture.PlaygroundApi.PublishSolaceMessageAsync("orders/created", body);
+        using var consume = await _fixture.PlaygroundApi.ConsumeSolaceMessageAsync("orders-in");
+
+        // Assert
+        publish.StatusCode.Should().Be(HttpStatusCode.OK);
+        consume.StatusCode.Should().Be(HttpStatusCode.OK);
+        consume.Content.Should().Contain(payload);
+    }
+
+    #endregion
+
+    #region IBM MQ
+
+    [Fact]
+    [Trait("Category", "IbmLicense")]
+    public async Task IbmMQ_Status_ShouldReturnOk()
+    {
+        // Arrange & Act
+        using var response = await _fixture.PlaygroundApi.GetIbmMqStatusAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Should().Contain("QM1");
+    }
+
+    [Fact]
+    [Trait("Category", "IbmLicense")]
+    public async Task IbmMQ_PutAndGet_ShouldRoundTripMessage()
+    {
+        // Arrange
+        var payload = $"mq-{Guid.NewGuid():N}";
+        var body = new JsonObject { ["message"] = payload };
+
+        // Act
+        using var publish = await _fixture.PlaygroundApi.PublishIbmMqMessageAsync("ORDERS.IN", body);
+        using var consume = await _fixture.PlaygroundApi.ConsumeIbmMqMessageAsync("ORDERS.IN");
+
+        // Assert
+        publish.StatusCode.Should().Be(HttpStatusCode.OK);
+        consume.StatusCode.Should().Be(HttpStatusCode.OK);
+        consume.Content.Should().Contain(payload);
+    }
+
+    #endregion
+
+    #region Db2
+
+    [Fact]
+    [Trait("Category", "IbmLicense")]
+    public async Task Db2_Status_ShouldReturnOk()
+    {
+        // Arrange & Act
+        using var response = await _fixture.PlaygroundApi.GetDb2StatusAsync();
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Should().Contain("Db2 OK");
+    }
+
+    [Fact]
+    [Trait("Category", "IbmLicense")]
+    public async Task Db2_CreateAndListOrders_ShouldPersistRow()
+    {
+        // Arrange
+        var name = $"Order-{Guid.NewGuid():N}";
+        var body = new JsonObject { ["name"] = name };
+
+        // Act
+        using var create = await _fixture.PlaygroundApi.CreateDb2OrderAsync(body);
+        using var list = await _fixture.PlaygroundApi.GetDb2OrdersAsync();
+
+        // Assert
+        create.StatusCode.Should().Be(HttpStatusCode.Created);
+        list.StatusCode.Should().Be(HttpStatusCode.OK);
+        list.Content.Should().Contain(name);
     }
 
     #endregion

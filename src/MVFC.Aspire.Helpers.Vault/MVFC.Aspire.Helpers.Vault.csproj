@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net9.0;net10.0;net11.0</TargetFrameworks>
+    <IsAspireSharedProject>true</IsAspireSharedProject>
+    <Authors>Marcus Vinicius de Freitas Costa</Authors>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <IsPackable>true</IsPackable>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://www.nuget.org/packages/MVFC.Aspire.Helpers.Vault</PackageProjectUrl>
+    <PackageTags>aspire;dotnet;helpers;vault;hashicorp;secrets;approle;csharp;net;microservicos</PackageTags>
+    <RepositoryUrl>https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/tree/main/src/MVFC.Aspire.Helpers.Vault</RepositoryUrl>
+    <Description>Helpers para HashiCorp Vault em projetos .NET Aspire, com inicialização automática de segredos KV v2, políticas ACL e autenticação AppRole.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="icon.png" Pack="true" PackagePath="" />
+    <None Include="README.md" Pack="true" PackagePath="" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting" />
+  </ItemGroup>
+
+</Project>

@@ -1,4 +1,4 @@
-﻿# MVFC.Aspire.Helpers.Redis
+# MVFC.Aspire.Helpers.Redis
 
 > 🇧🇷 [Leia em Português](README.pt-BR.md)
 
@@ -60,7 +60,7 @@ This project provides extension methods to facilitate integration with Redis in 
 
 ```sh
 dotnet add package MVFC.Aspire.Helpers.Redis
-dotnet add package Aspire.Hosting.Dotnet --version 17.0.0
+dotnet add package Aspire.Hosting.Dotnet --version 17.0.2
 ```
 
 Commands and examples using `AddDotnetProject` target a .NET 10/11 AppHost on Aspire 17. For .NET 9 AppHosts, keep Aspire 13.6.5, omit `Aspire.Hosting.Dotnet` 17 and use `AddProject<Projects.MyApi>("api")`. Adjust the project path to your AppHost.
@@ -139,7 +139,7 @@ The default image is pinned to a tested SHA256 digest. Select another image/tag 
 ## Requirements
 
 - .NET 9, 10 or 11
-- Aspire.Hosting 13.6.5 on .NET 9; Aspire.Hosting 17.0.0 on .NET 10/11. AppHost examples use `Aspire.Hosting.Dotnet` 17 and `AddDotnetProject`; .NET 9 AppHosts retain the `ProjectResource` model.
+- Aspire.Hosting 13.6.5 on .NET 9; Aspire.Hosting 17.0.2 on .NET 10/11. AppHost examples use `Aspire.Hosting.Dotnet` 17 and `AddDotnetProject`; .NET 9 AppHosts retain the `ProjectResource` model.
 - Docker running locally
 
 ## License

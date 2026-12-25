@@ -1,9 +1,33 @@
-﻿# Changelog
+# Changelog
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [14.0.0] - 2026-12-25
+
+### Added
+
+- Added `MVFC.Aspire.Helpers.Vault` for .NET 9/10/11 running `hashicorp/vault:2.2.3` in dev mode, with HTTP initialization of ACL policies, idempotent AppRole mounting, custom `RoleId`/`SecretId` generation, KV v2 secrets preserving key casing (`JsonSerializerOptions.Default`), `WithVaultAppRole` (never exposing the root token) and `WithReference`.
+- Added `MVFC.Aspire.Helpers.IbmMQ` for .NET 9/10/11 referencing `icr.io/ibm-messaging/mq:9.4.5.1-r1`, with explicit `AcceptLicense()` guard on `BeforeStartEvent`, validated MQSC script generation (`DEFINE QLOCAL`, `SET AUTHREC` for both `GROUP('mqclient')` and `PRINCIPAL('app')`, and per-queue backout queues via `BOQNAME`/`BOTHRESH`), `/run/secrets/mqAppPassword` mounting, `WithCredentials`, `WithDataVolume`, `/metrics` health check and `WithReference`.
+- Added `MVFC.Aspire.Helpers.Solace` for .NET 9/10/11 running `solace/solace-pubsub-standard:10.26.0`, with automatic `--shm-size=1g` and `--ulimit nofile=2448:1048576`, SEMP v2 idempotent queue/topic subscription provisioning (`ALREADY_EXISTS` handling), `WithCredentials`, `WithDataVolume`, `/health-check/guaranteed-active` health check and `WithReference`.
+- Added `MVFC.Aspire.Helpers.Db2` for .NET 9/10/11 referencing `icr.io/db2_community/db2:12.1.6.0`, with explicit `AcceptLicense()` guard, 8-character database name validation, `--privileged` runtime argument, log-based `Db2SetupHealthCheck` watching for `"Setup has completed."` with automatic restart on early stream end, `WithCredentials`, `WithDataVolume` and `WithReference`.
+- Added the four new helper projects to `MVFC.Aspire.Helpers.slnx` and registered them in `MVFC.Aspire.Helpers.Playground.AppHost`.
+- Added real functional endpoints to `MVFC.Aspire.Helpers.Playground.Api` using `IBMMQDotnetClient` `10.0.1`, `SolaceSystems.Solclient.Messaging` `10.30.1` and `Net.IBM.Data.Db2` `10.0.0.400` (centralized in `Directory.Packages.props`), plus REST AppRole login and KV v2 secret reading for Vault.
+- Added unit tests for Vault, IBM MQ, Solace and Db2 (including `OnResourceReady`, `WithDataVolume`, `WithReference`, health check factory and log-watcher scenarios), integration tests in `AppHostTests` (`[Trait("Category", "IbmLicense")]` on IBM MQ and Db2 tests) and `httpyac` collections `17-vault.http`, `18-ibm-mq.http`, `19-solace.http` and `20-db2.http`.
+- Added English and Portuguese READMEs (with badges, Mermaid diagrams, parameter/method tables, SDK usage examples and license/telemetry/privileged notices) and package icons for all four helpers.
+
+### Changed
+
+- Updated root `README.md` and `README.pt-BR.md` overview tables, installation lists, usage examples, project structure, architecture diagrams, internal mechanics tables and HTTP scenario counts (16 → 20 scenarios, 14 → 18 helpers).
+- Standardized `Aspire.Hosting` / `Aspire.Hosting.Dotnet` documentation references from `17.0.0` to `17.0.2` across all 18 helper READMEs and root READMEs.
+- Fixed `README.pt-BR.md` overview table links so all 18 packages point to their `README.pt-BR.md` files.
+- Added Mermaid provisioning diagrams to `MVFC.Aspire.Helpers.GcpBigtable` (`README.md` and `README.pt-BR.md`).
+
+### Fixed
+
+- Added `PRINCIPAL('app')` authorization records alongside `GROUP('mqclient')` in IBM MQ MQSC generation to prevent `MQRC_NOT_AUTHORIZED` (2035) on declared queues, and surfaced explicit stage/reason details on `MQException` in the playground API.
 
 ## [13.1.1] - 2026-12-22
 
@@ -740,6 +764,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cake build script
 - NuGet publish workflow
 
+[14.0.0]: https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/compare/v13.1.1...v14.0.0
 [13.1.1]: https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/compare/v13.1.0...v13.1.1
 [13.1.0]: https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/compare/v13.0.0...v13.1.0
 [13.0.0]: https://github.com/Marcus-V-Freitas/MVFC.Aspire.Helpers/compare/v12.3.0...v13.0.0

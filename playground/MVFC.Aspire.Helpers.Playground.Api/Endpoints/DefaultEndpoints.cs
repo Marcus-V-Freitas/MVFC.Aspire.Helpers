@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Playground.Api.Endpoints;
+namespace MVFC.Aspire.Helpers.Playground.Api.Endpoints;
 
 public static class DefaultEndpoints
 {
@@ -21,5 +21,9 @@ public static class DefaultEndpoints
         apiGroup.MapSpannerEndpoints();
         apiGroup.MapBigQueryEndpoints();
         apiGroup.MapBigtableEndpoints();
+        apiGroup.MapVaultEndpoints();
+        apiGroup.MapIbmMQEndpoints();
+        apiGroup.MapSolaceEndpoints();
+        apiGroup.MapDb2Endpoints();
     }
 }

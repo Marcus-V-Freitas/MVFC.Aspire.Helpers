@@ -1,0 +1,33 @@
+# @import ./variables.http
+
+### Conectividade com o Solace
+# @name solaceReady
+GET {{apiUrl}}/api/solace
+
+?? status == 200
+{{
+  test("Solace conectado", () => {
+    require("assert").strictEqual(response.parsedBody.status, "Connected");
+  });
+}}
+
+### Publicar mensagem no topico orders/created
+# @name solacePublish
+POST {{apiUrl}}/api/solace/messages/orders/created
+Content-Type: application/json
+
+{ "message": "pedido-solace" }
+
+?? status == 200
+
+### Consumir mensagem da fila assinada orders-in
+# @name solaceConsume
+# @ref solacePublish
+GET {{apiUrl}}/api/solace/queues/orders-in
+
+?? status == 200
+{{
+  test("Mensagem entregue pela assinatura orders/>", () => {
+    require("assert").strictEqual(response.parsedBody.message, "pedido-solace");
+  });
+}}

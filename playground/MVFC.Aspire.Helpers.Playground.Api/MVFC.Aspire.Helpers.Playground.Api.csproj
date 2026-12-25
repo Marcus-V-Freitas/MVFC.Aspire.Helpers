@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -21,6 +21,9 @@
     <PackageReference Include="Google.Cloud.Spanner.Data" />
 	<PackageReference Include="Google.Cloud.Firestore" />
 	<PackageReference Include="Google.Cloud.BigQuery.V2" />
+    <PackageReference Include="IBMMQDotnetClient" />
+    <PackageReference Include="SolaceSystems.Solclient.Messaging" />
+    <PackageReference Include="Net.IBM.Data.Db2" />
   </ItemGroup>
 
 </Project>

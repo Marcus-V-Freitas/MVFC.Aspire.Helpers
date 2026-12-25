@@ -1,4 +1,4 @@
-﻿# MVFC.Aspire.Helpers
+# MVFC.Aspire.Helpers
 
 > 🇧🇷 [Leia em Português](README.pt-BR.md)
 
@@ -66,6 +66,10 @@ Once you learn how one helper works, the others feel immediately familiar.
 | [MVFC.Aspire.Helpers.Redis](src/MVFC.Aspire.Helpers.Redis/README.md)                   | Redis + Redis Commander             | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Redis)          |
 | [MVFC.Aspire.Helpers.Keycloak](src/MVFC.Aspire.Helpers.Keycloak/README.md)             | Keycloak                            | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Keycloak)       |
 | [MVFC.Aspire.Helpers.ApigeeEmulator](src/MVFC.Aspire.Helpers.ApigeeEmulator/README.md) | Apigee Emulator (API proxy)         | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.ApigeeEmulator) |
+| [MVFC.Aspire.Helpers.Vault](src/MVFC.Aspire.Helpers.Vault/README.md)                   | HashiCorp Vault (dev mode)          | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Vault)          |
+| [MVFC.Aspire.Helpers.IbmMQ](src/MVFC.Aspire.Helpers.IbmMQ/README.md)                   | IBM MQ (local queues + backout)     | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.IbmMQ)          |
+| [MVFC.Aspire.Helpers.Solace](src/MVFC.Aspire.Helpers.Solace/README.md)                 | Solace Event Broker (Standard)      | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Solace)         |
+| [MVFC.Aspire.Helpers.Db2](src/MVFC.Aspire.Helpers.Db2/README.md)                       | IBM Db2 Community Edition           | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Db2)            |
 
 ---
 
@@ -86,7 +90,11 @@ dotnet add package MVFC.Aspire.Helpers.RabbitMQ
 dotnet add package MVFC.Aspire.Helpers.Redis
 dotnet add package MVFC.Aspire.Helpers.Keycloak
 dotnet add package MVFC.Aspire.Helpers.ApigeeEmulator
-dotnet add package Aspire.Hosting.Dotnet --version 17.0.0
+dotnet add package MVFC.Aspire.Helpers.Vault
+dotnet add package MVFC.Aspire.Helpers.IbmMQ
+dotnet add package MVFC.Aspire.Helpers.Solace
+dotnet add package MVFC.Aspire.Helpers.Db2
+dotnet add package Aspire.Hosting.Dotnet --version 17.0.2
 ```
 
 ---
@@ -162,12 +170,37 @@ var apigee = builder.AddApigeeEmulator("apigee-emulator")
     .WithEnvironment("local")
     .WithBackend(api, "origin");
 
+var vault = builder.AddVault("vault")
+    .WithSecret("orders/api", new { ApiKey = "dev-key" })
+    .WithPolicy("orders-read", """path "secret/data/orders/*" { capabilities = ["read"] }""")
+    .WithAppRole("orders-api", "orders-read");
+api.WithVaultAppRole(vault, "orders-api").WaitFor(vault);
+
+var ibmMq = builder.AddIbmMQ("ibm-mq", queueManager: "QM1")
+    .AcceptLicense()
+    .WithCredentials("passw0rd")
+    .WithQueues(new IbmMQQueueConfig("ORDERS.IN", BackoutQueue: "ORDERS.BACKOUT"))
+    .WithDataVolume("ibm-mq-data");
+api.WithReference(ibmMq).WaitFor(ibmMq);
+
+var solace = builder.AddSolace("solace")
+    .WithCredentials("admin")
+    .WithQueues(new SolaceQueueConfig("orders-in", "orders/>"))
+    .WithDataVolume("solace-data");
+api.WithReference(solace).WaitFor(solace);
+
+var db2 = builder.AddDb2("db2", database: "ORDERS")
+    .AcceptLicense()
+    .WithCredentials("db2inst1-pwd")
+    .WithDataVolume("db2-data");
+api.WithReference(db2).WaitFor(db2);
+
 await builder.Build().RunAsync().ConfigureAwait(false);
 ```
 
 You can configure MongoDB dumps with `WithDumps` before or after `WithReference`. By default, dumps run once when the project from the first `WithReference` call becomes ready. If startup requires populated data, use `api.WithReference(mongo).WaitForDumps(mongo)`: this waits for a writable primary and shared dump completion before starting the consumer. The playground uses this option. See the [MongoDB helper documentation](src/MVFC.Aspire.Helpers.Mongo/README.md#quick-aspire-usage-apphost).
 
-Default images for Cloud Storage, BigQuery, Firestore, Pub/Sub/UI, Bigtable, Spanner, Mailpit, MongoDB, Redis and Redis Commander are pinned to tested SHA256 digests, with existing image overrides preserved. Read [runtime contracts and platform evolution](docs/runtime-contracts.md) for readiness guarantees and emulator limitations. Package assets use Aspire **13.6.5 on .NET 9** and **17.0.0 on .NET 10/11**. The playground uses `Microsoft.NET.Sdk`, `Aspire.Hosting.Dotnet` and `AddDotnetProject`. Existing `ProjectResource` signatures remain available; generic consumer overloads also support the new project model. Package compatibility validation remains optional and outside CI/CD.
+Default images for Cloud Storage, BigQuery, Firestore, Pub/Sub/UI, Bigtable, Spanner, Mailpit, MongoDB, Redis and Redis Commander are pinned to tested SHA256 digests, with existing image overrides preserved. Read [runtime contracts and platform evolution](docs/runtime-contracts.md) for readiness guarantees and emulator limitations. Package assets use Aspire **13.6.5 on .NET 9** and **17.0.2 on .NET 10/11**. The playground uses `Microsoft.NET.Sdk`, `Aspire.Hosting.Dotnet` and `AddDotnetProject`. Existing `ProjectResource` signatures remain available; generic consumer overloads also support the new project model. Package compatibility validation remains optional and outside CI/CD.
 
 ### Migration to version 13
 
@@ -209,12 +242,16 @@ src/
   MVFC.Aspire.Helpers.Redis/
   MVFC.Aspire.Helpers.WireMock/
   MVFC.Aspire.Helpers.ApigeeEmulator/
+  MVFC.Aspire.Helpers.Vault/
+  MVFC.Aspire.Helpers.IbmMQ/
+  MVFC.Aspire.Helpers.Solace/
+  MVFC.Aspire.Helpers.Db2/
 tests/
   MVFC.Aspire.Helpers.Tests/
     Unit/          <- per-helper unit tests (xUnit v3, Microsoft.Testing.Platform)
     Integration/   <- integration tests wired to the AppHost (Aspire.Hosting.Testing)
 playground/
-  MVFC.Aspire.Helpers.Playground.AppHost/   <- orchestrates all 14 helpers
+  MVFC.Aspire.Helpers.Playground.AppHost/   <- orchestrates all 18 helpers
   MVFC.Aspire.Helpers.Playground.Api/       <- demo API consumed by the AppHost
 ```
 
@@ -225,7 +262,7 @@ playground/
 ```mermaid
 flowchart TD
     subgraph Playground
-        AppHost["Playground.AppHost (orchestrates all 14 helpers)"]
+        AppHost["Playground.AppHost (orchestrates all 18 helpers)"]
         Api["Playground.Api (demo API)"]
     end
 
@@ -245,6 +282,10 @@ flowchart TD
         RD[Redis]
         KC[Keycloak]
         AP[ApigeeEmulator]
+        VL[Vault]
+        MQ[IbmMQ]
+        SL[Solace]
+        D2[Db2]
     end
 
     subgraph Internals["Internal Mechanisms"]
@@ -266,9 +307,9 @@ Several helpers go beyond a simple `AddContainer` call:
 
 | Mechanism                                                                                                   | Helpers that use it                  |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| **`OnResourceReady` lifecycle hook** — configures Pub/Sub subscriptions or provisions Spanner instances/databases on resource readiness | PubSub, Spanner, Bigtable |
-| **Custom TCP / MongoDB primary health checks**                                                                         | Spanner, Bigtable, Mongo (opt-in), Redis (opt-in) |
-| **Seed / bundle file generation** — writes temporary YAML or archive files at startup                       | BigQuery, Mongo, Keycloak            |
+| **`OnResourceReady` lifecycle hook** — configures Pub/Sub subscriptions, Spanner, Vault, or Solace on resource readiness | PubSub, Spanner, Bigtable, Vault, Solace |
+| **Custom TCP / MongoDB primary / log-based health checks**                                                             | Spanner, Bigtable, Mongo (opt-in), Redis (opt-in), Db2 |
+| **Seed / bundle file generation** — writes temporary YAML, MQSC, or archive files at startup                           | BigQuery, Mongo, Keycloak, IbmMQ     |
 | **Automatic env-var injection** — `WithReference(xxx)` sets connection strings and project IDs              | All helpers                          |
 | **Duplicate-prevention annotations** — prevent registering the same resource twice                          | Mongo, PubSub, Spanner, Bigtable, Keycloak     |
 
@@ -280,7 +321,7 @@ All package versions are managed centrally in [`Directory.Packages.props`](Direc
 
 | Dependency                                      | Version  |
 | ----------------------------------------------- | -------- |
-| `Aspire.Hosting`                                | `13.6.5` (.NET 9) / `17.0.0` (.NET 10/11) |
+| `Aspire.Hosting`                                | `13.6.5` (.NET 9) / `17.0.2` (.NET 10/11) |
 | `Google.Cloud.PubSub.V1`                        | `3.40.0` |
 | `Google.Cloud.Storage.V1`                       | `5.0.0`  |
 | `Google.Cloud.Firestore`                        | `4.7.0`  |
@@ -322,7 +363,7 @@ Packages are published automatically on CI when a `v*` tag is pushed. Version nu
 ## Requirements
 
 - .NET 9, 10 or 11
-- Aspire.Hosting 13.6.5 on .NET 9; Aspire.Hosting 17.0.0 on .NET 10/11. AppHost examples use `Aspire.Hosting.Dotnet` 17 and `AddDotnetProject`; .NET 9 AppHosts retain the `ProjectResource` model.
+- Aspire.Hosting 13.6.5 on .NET 9; Aspire.Hosting 17.0.2 on .NET 10/11. AppHost examples use `Aspire.Hosting.Dotnet` 17 and `AddDotnetProject`; .NET 9 AppHosts retain the `ProjectResource` model.
 - Docker running locally
 
 > **Development environment:** the SDK pin in `global.json` is `10.0.100` (with `latestMajor` roll-forward and pre-releases enabled). Library consumers only need a runtime that targets `net9.0`, `net10.0` or `net11.0`.
@@ -356,7 +397,7 @@ For optional local verification after the regular Cake build, run `pwsh -File en
 
 ## Playground HTTP scenarios
 
-The [httpyac collection](playground/http/README.md) includes 16 scenarios covering connectivity, persistence, authentication, messaging, PDF generation, local email capture, Apigee proxy policies and Cloud Storage CRUD. With the Aspire playground running, set the dashboard URLs in [variables.http](playground/http/variables.http), then open a scenario in the httpyac VS Code extension or run it directly:
+The [httpyac collection](playground/http/README.md) includes 20 scenarios covering connectivity, persistence, authentication, messaging, secrets, PDF generation, local email capture, Apigee proxy policies, Cloud Storage CRUD, Vault, IBM MQ, Solace and Db2. With the Aspire playground running, set the dashboard URLs in [variables.http](playground/http/variables.http), then open a scenario in the httpyac VS Code extension or run it directly:
 
 ```sh
 httpyac send playground/http/01-smoke.http --all --bail --output short
@@ -365,3 +406,5 @@ httpyac send playground/http/01-smoke.http --all --bail --output short
 Shared variables are imported by every scenario; no environment files or PowerShell runner are required. RabbitMQ uses a temporary isolated queue, and the Storage CRUD scenario creates and cleans up its own bucket. The original Storage deletion scenario and the Apigee quota loop remain disabled by default; see the collection guide before enabling them.
 
 Use `WaitForInitialization(bigtable)` to wait for tables and seeds. See the [Bigtable guide](src/MVFC.Aspire.Helpers.GcpBigtable/README.md) and [HTTP scenarios](playground/http/16-bigtable.http).
+
+For the newer enterprise integrations, see the HTTP scenarios for [Vault](playground/http/17-vault.http), [IBM MQ](playground/http/18-ibm-mq.http), [Solace](playground/http/19-solace.http) and [Db2](playground/http/20-db2.http). IBM MQ and Db2 integration tests are tagged with `[Trait("Category", "IbmLicense")]` so they can be excluded from CI until licensing is confirmed (`dotnet test --filter "Category!=IbmLicense"`).
