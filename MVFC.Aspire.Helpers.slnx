@@ -16,9 +16,7 @@
     <Project Path="src/MVFC.Aspire.Helpers.GcpFirestore/MVFC.Aspire.Helpers.GcpFirestore.csproj" Id="66d890a3-bc9b-4655-9ee1-bae02113b5d1" />
     <Project Path="src/MVFC.Aspire.Helpers.GcpPubSub/MVFC.Aspire.Helpers.GcpPubSub.csproj" />
     <Project Path="src/MVFC.Aspire.Helpers.GcpSpanner/MVFC.Aspire.Helpers.GcpSpanner.csproj" Id="87e1f935-ed4d-426d-99df-2f5d824111cc" />
-    <Project Path="src/MVFC.Aspire.Helpers.Db2/MVFC.Aspire.Helpers.Db2.csproj" />
     <Project Path="src/MVFC.Aspire.Helpers.Gotenberg/MVFC.Aspire.Helpers.Gotenberg.csproj" />
-    <Project Path="src/MVFC.Aspire.Helpers.IbmMQ/MVFC.Aspire.Helpers.IbmMQ.csproj" />
     <Project Path="src/MVFC.Aspire.Helpers.Keycloak/MVFC.Aspire.Helpers.Keycloak.csproj" />
     <Project Path="src/MVFC.Aspire.Helpers.Mailpit/MVFC.Aspire.Helpers.Mailpit.csproj" />
     <Project Path="src/MVFC.Aspire.Helpers.Mongo/MVFC.Aspire.Helpers.Mongo.csproj" />

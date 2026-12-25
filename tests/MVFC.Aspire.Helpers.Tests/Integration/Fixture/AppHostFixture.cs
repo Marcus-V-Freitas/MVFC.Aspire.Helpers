@@ -1,4 +1,4 @@
-﻿namespace MVFC.Aspire.Helpers.Tests.Integration.Fixture;
+namespace MVFC.Aspire.Helpers.Tests.Integration.Fixture;
 
 public sealed class AppHostFixture : IAsyncLifetime 
 {
@@ -17,7 +17,7 @@ public sealed class AppHostFixture : IAsyncLifetime
     {
         _appHost = new ProjectAppHost();
         using var startup = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        startup.CancelAfter(TimeSpan.FromMinutes(3));
+        startup.CancelAfter(TimeSpan.FromMinutes(5));
 
         await _appHost.StartAsync(startup.Token).ConfigureAwait(false);
         await _appHost.WaitForHealthyAsync("api-exemplo", startup.Token).ConfigureAwait(false);

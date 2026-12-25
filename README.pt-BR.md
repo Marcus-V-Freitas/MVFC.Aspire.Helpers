@@ -69,9 +69,7 @@ Depois que você aprende como um helper funciona, os demais parecem imediatament
 | [MVFC.Aspire.Helpers.Keycloak](src/MVFC.Aspire.Helpers.Keycloak/README.pt-BR.md)               | Keycloak                            | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Keycloak)       |
 | [MVFC.Aspire.Helpers.ApigeeEmulator](src/MVFC.Aspire.Helpers.ApigeeEmulator/README.pt-BR.md)   | Apigee Emulator (API proxy)         | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.ApigeeEmulator) |
 | [MVFC.Aspire.Helpers.Vault](src/MVFC.Aspire.Helpers.Vault/README.pt-BR.md)             | HashiCorp Vault (modo dev)          | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Vault)          |
-| [MVFC.Aspire.Helpers.IbmMQ](src/MVFC.Aspire.Helpers.IbmMQ/README.pt-BR.md)             | IBM MQ (filas locais + backout)     | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.IbmMQ)          |
 | [MVFC.Aspire.Helpers.Solace](src/MVFC.Aspire.Helpers.Solace/README.pt-BR.md)           | Solace Event Broker (Standard)      | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Solace)         |
-| [MVFC.Aspire.Helpers.Db2](src/MVFC.Aspire.Helpers.Db2/README.pt-BR.md)                 | IBM Db2 Community Edition           | ![Downloads](https://img.shields.io/nuget/dt/MVFC.Aspire.Helpers.Db2)            |
 
 ---
 
@@ -93,9 +91,7 @@ dotnet add package MVFC.Aspire.Helpers.Redis
 dotnet add package MVFC.Aspire.Helpers.Keycloak
 dotnet add package MVFC.Aspire.Helpers.ApigeeEmulator
 dotnet add package MVFC.Aspire.Helpers.Vault
-dotnet add package MVFC.Aspire.Helpers.IbmMQ
 dotnet add package MVFC.Aspire.Helpers.Solace
-dotnet add package MVFC.Aspire.Helpers.Db2
 dotnet add package Aspire.Hosting.Dotnet --version 17.0.2
 ```
 
@@ -178,24 +174,11 @@ var vault = builder.AddVault("vault")
     .WithAppRole("orders-api", "orders-read");
 api.WithVaultAppRole(vault, "orders-api").WaitFor(vault);
 
-var ibmMq = builder.AddIbmMQ("ibm-mq", queueManager: "QM1")
-    .AcceptLicense()
-    .WithCredentials("passw0rd")
-    .WithQueues(new IbmMQQueueConfig("ORDERS.IN", BackoutQueue: "ORDERS.BACKOUT"))
-    .WithDataVolume("ibm-mq-data");
-api.WithReference(ibmMq).WaitFor(ibmMq);
-
 var solace = builder.AddSolace("solace")
     .WithCredentials("admin")
     .WithQueues(new SolaceQueueConfig("orders-in", "orders/>"))
     .WithDataVolume("solace-data");
 api.WithReference(solace).WaitFor(solace);
-
-var db2 = builder.AddDb2("db2", database: "ORDERS")
-    .AcceptLicense()
-    .WithCredentials("db2inst1-pwd")
-    .WithDataVolume("db2-data");
-api.WithReference(db2).WaitFor(db2);
 
 await builder.Build().RunAsync().ConfigureAwait(false);
 ```
@@ -245,15 +228,13 @@ src/
   MVFC.Aspire.Helpers.WireMock/
   MVFC.Aspire.Helpers.ApigeeEmulator/
   MVFC.Aspire.Helpers.Vault/
-  MVFC.Aspire.Helpers.IbmMQ/
   MVFC.Aspire.Helpers.Solace/
-  MVFC.Aspire.Helpers.Db2/
 tests/
   MVFC.Aspire.Helpers.Tests/
     Unit/          ← testes unitários por helper (xUnit v3, Microsoft.Testing.Platform)
     Integration/   ← testes de integração usando o AppHost (Aspire.Hosting.Testing)
 playground/
-  MVFC.Aspire.Helpers.Playground.AppHost/   ← orquestra todos os 18 helpers
+  MVFC.Aspire.Helpers.Playground.AppHost/   ← orquestra todos os 16 helpers
   MVFC.Aspire.Helpers.Playground.Api/       ← API de demonstração usada pelo AppHost
 ```
 
@@ -264,7 +245,7 @@ playground/
 ```mermaid
 flowchart TD
     subgraph Playground
-        AppHost["Playground.AppHost\n(orquestra os 18 helpers)"]
+        AppHost["Playground.AppHost\n(orquestra os 16 helpers)"]
         Api["Playground.Api\n(API de demonstração)"]
     end
 
@@ -285,9 +266,7 @@ flowchart TD
         KC[Keycloak]
         AP[ApigeeEmulator]
         VL[Vault]
-        MQ[IbmMQ]
         SL[Solace]
-        D2[Db2]
     end
 
     subgraph Internals["Mecanismos Internos"]
@@ -310,8 +289,8 @@ Vários helpers vão além de um simples `AddContainer`:
 | Mecanismo                                                                                                      | Helpers que utilizam                 |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
 | **Lifecycle hook `OnResourceReady`** — configura subscriptions Pub/Sub ou provisiona Spanner, Vault e Solace quando o recurso fica pronto | PubSub, Spanner, Bigtable, Vault, Solace |
-| **Health checks TCP / MongoDB primary / log personalizados**                                                                              | Spanner, Bigtable, Mongo (opt-in), Redis (opt-in), Db2 |
-| **Geração de arquivos de seed / bundle** — cria arquivos YAML, MQSC ou de dump temporários na inicialização                               | BigQuery, Mongo, Keycloak, IbmMQ     |
+| **Health checks TCP / MongoDB primary personalizados**                                                                                    | Spanner, Bigtable, Mongo (opt-in), Redis (opt-in) |
+| **Geração de arquivos de seed / bundle** — cria arquivos YAML ou de dump temporários na inicialização                                     | BigQuery, Mongo, Keycloak            |
 | **Injeção automática de variáveis de ambiente** — `WithReference(xxx)` define connection strings e project IDs | Todos os helpers                     |
 | **Anotações de prevenção de duplicação** — evitam registrar o mesmo recurso duas vezes                         | Mongo, PubSub, Spanner, Bigtable, Keycloak     |
 
@@ -399,7 +378,7 @@ Para uma verificação local opcional após o build regular pelo Cake, execute `
 
 ## Cenários HTTP do playground
 
-A [coleção httpyac](playground/http/README.pt-BR.md) possui 20 cenários para conectividade, persistência, autenticação, mensageria, segredos, geração de PDF, captura local de email, policies do proxy Apigee, CRUD de Cloud Storage, Vault, IBM MQ, Solace e Db2. Com o playground Aspire em execução, configure as URLs do dashboard em [variables.http](playground/http/variables.http) e abra um cenário na extensão httpyac do VS Code ou execute diretamente:
+A [coleção httpyac](playground/http/README.pt-BR.md) possui 18 cenários para conectividade, persistência, autenticação, mensageria, segredos, geração de PDF, captura local de email, policies do proxy Apigee, CRUD de Cloud Storage, Vault e Solace. Com o playground Aspire em execução, configure as URLs do dashboard em [variables.http](playground/http/variables.http) e abra um cenário na extensão httpyac do VS Code ou execute diretamente:
 
 ```sh
 httpyac send playground/http/01-smoke.http --all --bail --output short
@@ -409,4 +388,4 @@ As variáveis compartilhadas são importadas pelos cenários, sem arquivos de am
 
 Use `WaitForInitialization(bigtable)` para aguardar tabelas e seed. Veja o [guia Bigtable](src/MVFC.Aspire.Helpers.GcpBigtable/README.pt-BR.md) e os [cenários HTTP](playground/http/16-bigtable.http).
 
-Para as integrações mais recentes, veja os cenários HTTP de [Vault](playground/http/17-vault.http), [IBM MQ](playground/http/18-ibm-mq.http), [Solace](playground/http/19-solace.http) e [Db2](playground/http/20-db2.http). Os testes integrados de IBM MQ e Db2 usam `[Trait("Category", "IbmLicense")]` para permitir excluí-los do CI até confirmação de licença (`dotnet test --filter "Category!=IbmLicense"`).
+Para as integrações mais recentes, veja os cenários HTTP de [Vault](playground/http/17-vault.http) e [Solace](playground/http/19-solace.http).

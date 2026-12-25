@@ -43,9 +43,7 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
-    <PackageVersion Include="IBMMQDotnetClient" Version="10.0.1" />
     <PackageVersion Include="SolaceSystems.Solclient.Messaging" Version="10.30.1" />
-    <PackageVersion Include="Net.IBM.Data.Db2" Version="10.0.0.400" />
     <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">

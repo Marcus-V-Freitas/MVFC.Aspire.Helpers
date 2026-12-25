@@ -132,26 +132,11 @@ var vault = builder.AddVault("vault")
                    .WithPolicy("orders-read", """path "secret/data/orders/*" { capabilities = ["read"] }""")
                    .WithAppRole("orders-api", "orders-read");
 
-// --- IBM MQ ---
-var ibmMq = builder.AddIbmMQ("ibm-mq", queueManager: "QM1")
-                   .AcceptLicense()
-                   .WithCredentials("passw0rd")
-                   .WithQueues(
-                       new IbmMQQueueConfig("ORDERS.IN", BackoutQueue: "ORDERS.BACKOUT", BackoutThreshold: 3),
-                       new IbmMQQueueConfig("ORDERS.OUT"))
-                   .WithDataVolume("ibm-mq-data");
-
 // --- Solace ---
 var solace = builder.AddSolace("solace")
                     .WithCredentials("admin")
                     .WithQueues(new SolaceQueueConfig("orders-in", "orders/>"))
                     .WithDataVolume("solace-data");
-
-// --- IBM Db2 ---
-var db2 = builder.AddDb2("db2", database: "ORDERS")
-                 .AcceptLicense()
-                 .WithCredentials("db2inst1-pwd")
-                 .WithDataVolume("db2-data");
 
 // Referenciar recursos no projeto
 api.WithReference(cloudStorage)
@@ -183,12 +168,8 @@ api.WithReference(cloudStorage)
                   .WithReference(spanner)
                   .WithVaultAppRole(vault, "orders-api")
                   .WaitFor(vault)
-                  .WithReference(ibmMq)
-                  .WaitFor(ibmMq)
                   .WithReference(solace)
-                  .WaitFor(solace)
-                  .WithReference(db2)
-                  .WaitFor(db2);
+                  .WaitFor(solace);
 
 builder.AddWireMock("wireMock", port: 7070, configure: (server) => {
     server.Endpoint("/api/echo")

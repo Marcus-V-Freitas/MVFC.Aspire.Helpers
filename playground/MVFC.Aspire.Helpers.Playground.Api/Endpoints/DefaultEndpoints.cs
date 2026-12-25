@@ -22,8 +22,6 @@ public static class DefaultEndpoints
         apiGroup.MapBigQueryEndpoints();
         apiGroup.MapBigtableEndpoints();
         apiGroup.MapVaultEndpoints();
-        apiGroup.MapIbmMQEndpoints();
         apiGroup.MapSolaceEndpoints();
-        apiGroup.MapDb2Endpoints();
     }
 }
